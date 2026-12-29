@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko" data-color="blue">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
+    />
+    <title>냉장고를 부탁해</title>
+    <meta name="theme-color" content="#142b50" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon180.png" />
+    <link rel="icon" href="icon192.png" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap flex">
+        <svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true">
+          <rect x="3" y="1" width="24" height="31" rx="6" fill="#8ebaff" />
+          <path
+            d="M3 14h24M9 7v3m0 8v4"
+            stroke="#142b50"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          /></svg
+        ><strong>냉장고를 부탁해</strong><small id="mode">연결 중</small
+        ><button id="settings" aria-label="설정">설정</button>
+      </div>
+    </header>
+    <section class="wrap" id="notice" role="status">
+      재고를 불러오는 중이에요
+    </section>
+    <main class="wrap" hidden>
+      <div class="layout">
+        <aside id="side" aria-label="우리 집 보관 위치"></aside>
+        <section class="card">
+          <div class="tools flex">
+            <h2 id="title"></h2>
+            <div class="actions">
+              <button id="ask">✦　메뉴 추천</button
+              ><button id="add" class="primary">＋ 식품 추가</button>
+            </div>
+          </div>
+          <div class="filters flex">
+            <input
+              id="search"
+              type="search"
+              placeholder="식품 이름 검색"
+              aria-label="식품 이름 검색"
+            /><select id="order" aria-label="정렬">
+              <option>기한순</option>
+              <option>이름순</option>
+              <option>구입일순</option>
+            </select>
+          </div>
+          <div id="list"></div>
+        </section>
+      </div>
+    </main>
+    <dialog>
+      <div class="flex head">
+        <h2></h2>
+        <button aria-label="닫기" id="close">×</button>
+      </div>
+      <div id="panel"></div>
+    </dialog>
+    <div role="status" hidden id="toast"></div>
+    <script src="config.js"></script>
+    <script src="supabase.js"></script>
+    <script src="core.js"></script>
+    <script src="store.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
