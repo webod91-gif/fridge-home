@@ -1,19 +1,15 @@
 const prefix = "fridge-" + self.registration.scope + "-",
-  cacheName = prefix + "6";
+  cacheName = prefix + "7";
 const files = [
   "./",
   "./index.html",
-  "./app.css?v=6",
-  "./app.js?v=6",
-  "./config.js?v=6",
-  "./core.js?v=6",
-  "./store.js?v=6",
-  "./supabase.js?v=6",
+  "./app.css?v=7",
+  "./app.js?v=7",
+  "./config.js?v=7",
+  "./core.js?v=7",
+  "./store.js?v=7",
+  "./supabase.js?v=7",
   "./manifest.webmanifest",
-  "./icon192.png",
-  "./icon512.png",
-  "./icon180.png",
-  "./pretendard-1.3.9.woff2",
 ].map((f) => new URL(f, self.registration.scope).href);
 // Only the public app shell is cached. OAuth, inventory and other apps bypass it.
 const home = new URL("./", self.registration.scope).href;
@@ -30,8 +26,8 @@ self.addEventListener("install", (event) =>
       const html = await response.clone().text();
       if (
         !response.ok ||
-        !html.includes("app.js?v=6") ||
-        !html.includes("app.css?v=6")
+        !html.includes("app.js?v=7") ||
+        !html.includes("app.css?v=7")
       )
         throw Error("배포 갱신 중");
       await cache.put(shell, response);
@@ -83,7 +79,7 @@ self.addEventListener("fetch", (event) => {
       return (
         saved ||
         new Response(
-          '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>냉장고를 부탁해</title><body style="font:18px system-ui;padding:12vh 7%"><h2>냉장고를 열 수 없어요</h2><p>인터넷 연결을 확인해 주세요.</p><a href="./index.html?recover=6">다시 열기</a></body></html>',
+          '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>냉장고를 부탁해</title><body style="font:18px system-ui;padding:12vh 7%"><h2>냉장고를 열 수 없어요</h2><p>인터넷 연결을 확인해 주세요.</p><a href="./start.html">다시 열기</a></body></html>',
           {
             headers: {
               "Content-Type": "text/html; charset=utf-8",

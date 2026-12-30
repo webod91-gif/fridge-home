@@ -8,7 +8,7 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-DfnJYTewSpp4HmJDjl7CTLPzbPExuFYytQsBJRYIGa0='; connect-src 'self' https://*.supabase.co wss://*.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' 'sha256-oSi6jGDSUEVcebG//LKYlij1RLCodkC6BRoA9IEHQrU='; connect-src 'self' https://*.supabase.co wss://*.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <title>냉장고를 부탁해</title>
     <meta
@@ -30,9 +30,9 @@
       html.starting body {margin:0;background:#f2f2f7;color:#1c1c1e;font:16px/1.6 system-ui,sans-serif}
       html.starting :is(header,main,dialog,#toast){display:none!important}
       html.starting #notice {display:block!important;margin:20vh auto;padding:22px;width:min(82%,420px);box-sizing:border-box;background:white;border-radius:22px;text-align:center}
-      #notice a{display:inline-flex;min-height:44px;align-items:center;padding:0 14px;background:#1c1c1e;color:white;border-radius:22px;text-decoration:none}
+      html.starting #notice span{display:block;margin-bottom:12px} #notice a{display:inline-flex;min-height:44px;align-items:center;padding:0 14px;background:#1c1c1e;color:white;border-radius:22px;text-decoration:none}
     </style>
-    <link id="style" rel="stylesheet" media="print" href="app.css?v=6" />
+    <link id="style" rel="stylesheet" media="print" href="app.css?v=7" />
     <script>
       (() => {
         const css = document.getElementById("style");
@@ -51,16 +51,19 @@
           text.textContent = "연결이 늦어지고 있어요. 인터넷 연결을 확인하고 다시 열어 주세요.";
           const retry = document.createElement("a");
           retry.textContent = "다시 열기";
-          retry.href = "./index.html?recover=" + Date.now();
+          retry.href = "./start.html?retry=" + Date.now();
           notice.replaceChildren(text,retry);
           notice.hidden = false;
+          document.getElementById("mode").textContent = "연결 확인";
         }
         setTimeout(recover, 10000);
         addEventListener("error", e => {
           if (e.target instanceof HTMLScriptElement || e instanceof ErrorEvent) recover();
         }, true);
         if ("serviceWorker" in navigator && location.protocol === "https:") {
-          navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{});
+          addEventListener("DOMContentLoaded", () => {
+            navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{});
+          },{once:true});
         }
       })();
     </script>
@@ -116,8 +119,8 @@
       </div>
     </header>
     <section class="wrap" id="notice" role="status">
-      <span id="startup">냉장고를 여는 중이에요</span>
-      <noscript>자바스크립트를 허용한 뒤 다시 열어 주세요.</noscript>
+      <span id="startup">냉장고를 부탁해 · 앱을 준비하고 있어요</span>
+      <a id="quick" href="./start.html">간편 모드로 열기</a><noscript>자바스크립트를 허용한 뒤 다시 열어 주세요.</noscript>
     </section>
     <main id="main" class="wrap" hidden>
       <div class="layout">
@@ -151,10 +154,10 @@
       <div id="panel"></div>
     </dialog>
     <div role="status" hidden id="toast"></div>
-    <script src="config.js?v=6"></script>
-    <script src="supabase.js?v=6"></script>
-    <script src="core.js?v=6"></script>
-    <script src="store.js?v=6"></script>
-    <script src="app.js?v=6"></script>
+    <script defer src="config.js?v=7"></script>
+    <script defer src="supabase.js?v=7"></script>
+    <script defer src="core.js?v=7"></script>
+    <script defer src="store.js?v=7"></script>
+    <script defer src="app.js?v=7"></script>
   </body>
 </html>

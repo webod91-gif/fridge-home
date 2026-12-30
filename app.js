@@ -839,6 +839,8 @@ async function boot() {
         !config.publishableKey.startsWith("sb_publishable_")
       )
         throw Error();
+      const startup = $("#startup");
+      if (startup) startup.textContent = "구글 로그인 상태를 확인하고 있어요";
       connect();
       const {
         data: { session },
@@ -850,7 +852,7 @@ async function boot() {
         showNotice(
           "두 분이 함께 쓰는 냉장고입니다. 등록한 구글 계정으로 로그인하세요.",
           btn("구글로 로그인", "primary", async () => {
-            const redirectTo = location.origin + location.pathname;
+            const redirectTo = new URL("./", location.href).href;
             const { error } = await cloud.auth.signInWithOAuth({
               provider: "google",
               options: {
@@ -863,6 +865,7 @@ async function boot() {
         );
         return;
       }
+      if (startup) startup.textContent = "가족 재고를 불러오고 있어요";
       account = session.user.id;
       history.replaceState(null, "", location.pathname);
     } else {
@@ -899,7 +902,7 @@ async function boot() {
         ? "공유 연결 설정과 로그인 상태를 확인해 주세요."
         : "브라우저에서 저장을 허용한 다음 다시 시도해 주세요.",
       btn("다시 열기", "soft", () =>
-        location.replace("./index.html?recover=" + Date.now()),
+        location.replace("./start.html?retry=" + Date.now()),
       ),
     );
   }

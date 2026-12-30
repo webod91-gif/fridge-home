@@ -85,7 +85,7 @@ function connect() {
     auth: { flowType: "pkce" },
   });
   cloud.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_OUT" || (account && session?.user.id !== account))
+    if (account && (event === "SIGNED_OUT" || session?.user.id !== account))
       location.reload();
   });
 }
