@@ -708,11 +708,6 @@ async function signout() {
     location.reload();
   }
 }
-function theme(navy) {
-  const s = document.documentElement.style;
-  s.setProperty("--blue", navy ? "#304263" : "#235bd0");
-  s.setProperty("--banner", navy ? "#e0e5ee" : "#dceaff");
-}
 function exportFile() {
   const url = URL.createObjectURL(
     new Blob([JSON.stringify({ schema: 1, items: data }, null, 2)], {
@@ -802,29 +797,9 @@ $("#settings").onclick = () => {
         ),
       );
   }
-  prefs.append(node("h3", "화면 색상"));
-  const pair = node("div", "", "pair");
-  ["파랑", "남색"].forEach((t, i) =>
-    pair.append(
-      btn(t, "soft", () => {
-        theme(i);
-        localStorage.setItem("kitchen.color", i);
-        dialog.close();
-      }),
-    ),
-  );
-  prefs.append(
-    pair,
-    node("h3", "아이폰 홈 화면"),
-    node(
-      "p",
-      "배포된 주소를 사파리로 열고 공유 버튼에서 ‘홈 화면에 추가’를 선택하세요.",
-    ),
-  );
 };
 async function boot() {
   try {
-    theme(localStorage.getItem("kitchen.color") === "1");
     if (
       !shared &&
       !["localhost", "127.0.0.1", "[::1]", ""].includes(location.hostname)

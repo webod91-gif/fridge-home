@@ -1,10 +1,10 @@
 const prefix = "fridge-" + self.registration.scope + "-",
-  cacheName = prefix + "7";
+  cacheName = prefix + "8";
 const files = [
   "./",
   "./index.html",
   "./app.css?v=7",
-  "./app.js?v=7",
+  "./app.js?v=8",
   "./config.js?v=7",
   "./core.js?v=7",
   "./store.js?v=7",
@@ -26,7 +26,7 @@ self.addEventListener("install", (event) =>
       const html = await response.clone().text();
       if (
         !response.ok ||
-        !html.includes("app.js?v=7") ||
+        !html.includes("app.js?v=8") ||
         !html.includes("app.css?v=7")
       )
         throw Error("배포 갱신 중");
