@@ -1,7 +1,6 @@
 const $ = (s) => document.querySelector(s),
   dialog = $("dialog"),
   panel = $("#panel"),
-  search = $("#search"),
   order = $("#order");
 const zones = [
   "상부 냉장",
@@ -14,6 +13,13 @@ const zones = [
 ];
 const place = (i) =>
   (i < 3 ? "4도어 · " : i < 6 ? "김치냉장고 · " : "") + zones[i];
+// 검색 결과는 어느 칸인지까지 알려 준다. 냉장실은 칸 이름만으로 알 수 있다
+const where = (x) =>
+  !x.bin
+    ? place(x.z)
+    : (x.z === 0 ? "4도어" : x.z === 3 ? "김치냉장고" : place(x.z)) +
+      " · " +
+      x.bin;
 const pages = ["김치냉장고", "4도어 냉장고", "실온보관함"];
 const groups = [[3, 4, 5], [0, 1, 2], [6]];
 let page = 0,
@@ -57,6 +63,17 @@ function node(tag, txt, cls = "") {
   e.textContent = txt;
   return e;
 }
+// 그림은 core.js에 적힌 것만 쓴다. 사용자 입력은 넣지 않는다
+function pic(x, cls = "") {
+  const e = node("span", "", cls);
+  if (DRAWN[x.icon])
+    e.innerHTML =
+      '<svg class="food" viewBox="0 0 32 32" aria-hidden="true">' +
+      DRAWN[x.icon] +
+      "</svg>";
+  else e.textContent = x.icon;
+  return e;
+}
 function btn(txt, cls, fn) {
   let e = node("button", txt, cls);
   e.onclick = fn;
@@ -79,6 +96,8 @@ function msg(t) {
   timer = setTimeout(() => (e.hidden = true), 2500);
 }
 function openPanel(title, html = "") {
+  showFound = null;
+  dialog.classList.remove("finding");
   $(".head h2").textContent = title;
   panel.innerHTML = html;
   if (!dialog.open) dialog.showModal();
@@ -87,6 +106,7 @@ function openPanel(title, html = "") {
 dialog.addEventListener("close", () => {
   if (dialog.querySelector("#toast")) document.body.append($("#toast"));
   clearDraft();
+  showFound = null;
   if (updateHeld) offerUpdate();
   // 아이폰은 창을 닫은 뒤에도 상태바에 어두운 색을 남긴다. 위쪽에 바탕색을 잠깐 깔아 다시 읽게 한다
   const edge = node("div", "", "edge");
@@ -143,7 +163,6 @@ function inside(el) {
           .sort((a, b) => left(a) - left(b));
       const pocket = btn("", "pocket", () => {
         slot = slot === key ? "" : key;
-        search.value = "";
         render();
       });
       pocket.dataset.bin = j;
@@ -180,7 +199,7 @@ function inside(el) {
 
       const contents = node("span", "", "contents");
       for (let x of group.slice(0, limit)) {
-        let f = node("span", x.icon, urgent(x) ? "dot" : "");
+        let f = pic(x, urgent(x) ? "dot" : "");
         f.title = x.name;
         contents.append(f);
       }
@@ -208,7 +227,6 @@ function inside(el) {
       slot ? "soft" : "primary",
       () => {
         slot = "";
-        search.value = "";
         render();
       },
     ),
@@ -222,7 +240,6 @@ function choose(i) {
   opening = bins(i).length > 0;
   zone = i;
   soon = false;
-  search.value = "";
   dialog.close();
   render();
 }
@@ -273,7 +290,7 @@ function locations(el, current = page, zoneIndex = zone, dueOnly = soon) {
     const icons = node("span", "", "foods");
     const max = [4, 1, 1, 3, 2, 2, 4][i];
     for (const x of items.slice(0, max)) {
-      const food = node("span", x.icon, urgent(x) ? "dot" : "");
+      const food = pic(x, urgent(x) ? "dot" : "");
       food.title = x.name;
       icons.append(food);
     }
@@ -298,7 +315,8 @@ function locations(el, current = page, zoneIndex = zone, dueOnly = soon) {
     for (let j = 0; j < 2; j++) {
       const row = node("div", "", "rackLine");
       for (const x of items.slice(j * 4, j * 4 + 4)) {
-        const b = btn(x.icon, urgent(x) ? "dot" : "", () => edit(x));
+        const b = btn("", urgent(x) ? "dot" : "", () => edit(x));
+        b.append(pic(x));
         b.setAttribute("aria-label", x.name);
         row.append(b);
       }
@@ -314,7 +332,6 @@ function chooseSoon() {
   slot = "";
   zone = -1;
   soon = !soon;
-  search.value = "";
   render();
 }
 
@@ -326,15 +343,44 @@ function showToday() {
     timeZone: "Asia/Seoul",
   }).format(new Date());
 }
+function foodRow(x, spot) {
+  const row = btn("", "row", () => edit(x)),
+    info = node("span", x.name, "info"),
+    end = node("span", "", "end"),
+    d = left(x);
+  info.append(
+    node(
+      "span",
+      [x.qty || "용량 미입력", spot, x.memo].filter(Boolean).join(" · "),
+      "desc",
+    ),
+  );
+  end.append(
+    node(
+      "span",
+      d === Infinity
+        ? "기한 미입력"
+        : d < 0
+          ? "기한 지남"
+          : d === 0
+            ? "오늘까지"
+            : "D-" + d,
+      "badge " + (d <= 1 ? "hot" : d <= 3 ? "warm" : ""),
+    ),
+  );
+  if (x.exp) end.append(node("span", x.exp.slice(5).replace("-", "."), "desc"));
+  row.append(pic(x, "emoji"), info, end, node("i", "›"));
+  return row;
+}
 function render(flash, root = main, current = page) {
   const preview = root !== main;
   const q = (sel) => root.querySelector(sel);
   const z = preview ? -1 : zone,
     cell = preview ? "" : slot,
     due = preview ? false : soon;
-  const all = !preview && globalList,
-    query = preview ? "" : search.value.trim();
+  const all = !preview && globalList;
   if (!preview) {
+    showFound?.();
     saveView();
     highlight(page);
     showToday();
@@ -357,8 +403,7 @@ function render(flash, root = main, current = page) {
         (all || groups[current].includes(x.z)) &&
         (!cell || x.bin === cell) &&
         (z < 0 || z === x.z) &&
-        (!due || urgent(x)) &&
-        x.name.includes(query),
+        (!due || urgent(x)),
     )
     .sort((a, b) =>
       order.selectedIndex === 1
@@ -379,8 +424,9 @@ function render(flash, root = main, current = page) {
   title.append(node("b", items.length));
   let list = q("#list");
   list.replaceChildren();
-  q(".filters").hidden = !data.length && !query;
-  if (!data.length && z < 0 && !due && !query) {
+  q("#order").hidden = !data.length;
+  if (!preview) $("#find").hidden = !data.length;
+  if (!data.length && z < 0 && !due) {
     list.append(node("p", "＋를 눌러 첫 식품을 등록해 보세요."));
     return;
   }
@@ -388,44 +434,14 @@ function render(flash, root = main, current = page) {
     list.append(
       node(
         "p",
-        query
-          ? "검색 결과가 없어요."
-          : due
-            ? "기한이 임박한 식품이 없어요."
-            : "＋를 눌러 보관할 식품을 등록하세요.",
+        due
+          ? "기한이 임박한 식품이 없어요."
+          : "＋를 눌러 보관할 식품을 등록하세요.",
       ),
     );
-  for (let x of items) {
-    let row = btn("", "row" + (x === flash ? " flash" : ""), () => edit(x)),
-      info = node("span", x.name, "info"),
-      end = node("span", "", "end"),
-      d = left(x);
-    info.append(
-      node(
-        "span",
-        (x.qty || "용량 미입력") +
-          " · " +
-          (z === x.z && x.bin ? x.bin : place(x.z)) +
-          (x.memo ? " · " + x.memo : ""),
-        "desc",
-      ),
-    );
-    end.append(
-      node(
-        "span",
-        d === Infinity
-          ? "기한 미입력"
-          : d < 0
-            ? "기한 지남"
-            : d === 0
-              ? "오늘까지"
-              : "D-" + d,
-        "badge " + (d <= 1 ? "hot" : d <= 3 ? "warm" : ""),
-      ),
-    );
-    if (x.exp)
-      end.append(node("span", x.exp.slice(5).replace("-", "."), "desc"));
-    row.append(node("span", x.icon, "emoji"), info, end, node("i", "›"));
+  for (const x of items) {
+    const row = foodRow(x, z === x.z && x.bin ? x.bin : place(x.z));
+    if (x === flash) row.classList.add("flash");
     list.append(row);
   }
   if (flash) {
@@ -434,7 +450,32 @@ function render(flash, root = main, current = page) {
     setTimeout(() => r?.classList.remove("flash"), 1900);
   }
 }
-search.oninput = order.onchange = () => render();
+order.onchange = () => render();
+// 검색은 보던 탭과 상관없이 집 전체에서 찾는다
+let showFound = null;
+$("#find").onclick = () => {
+  openPanel(
+    "식품 검색",
+    '<input id="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="예) 대파, 채소" aria-label="식품 이름이나 종류"><p id="count" role="status"></p><div id="found"></div>',
+  );
+  dialog.classList.add("finding");
+  const input = $("#search");
+  showFound = () => {
+    const items = data
+      .filter((x) => finds(x, input.value))
+      .sort((a, b) => left(a) - left(b));
+    $("#count").textContent = items.length
+      ? (input.value.trim() ? "찾은 식품 " : "집 전체 ") + items.length
+      : "집에 없는 식품이에요.";
+    $("#found").replaceChildren(...items.map((x) => foodRow(x, where(x))));
+  };
+  input.oninput = showFound;
+  input.onkeydown = (e) => {
+    if (e.key === "Enter" && !e.isComposing) input.blur(); // 자판을 내려 결과를 보인다
+  };
+  showFound();
+  input.focus();
+};
 // 입력 중인 식품은 바로 기기에 보관한다. 창을 닫거나 저장하면 지운다
 function clearDraft() {
   try {
@@ -451,13 +492,17 @@ function edit(x, target = zone, draft = null) {
   if (!draft) clearDraft();
   openPanel(
     x ? "식품 수정" : "식품 추가",
-    '<form><label>식품 이름<input required maxlength="60" id="name" placeholder="예) 두부"></label><label>남은 용량<input maxlength="80" id="qty" placeholder="예) 반 모, 300g"></label><div class="pair"><label>구입일자<input type="date" min="1900-01-01" max="9999-12-31" id="buy"></label><label>유통기한<input type="date" min="1900-01-01" max="9999-12-31" id="exp"></label></div><label>보관 위치<select id="z"></select></label><label id="binLabel">세부 보관 위치<select id="bin"></select></label><label>위치 메모 (선택)<input maxlength="200" id="memo" placeholder="예) 안쪽 밀폐용기"></label><button class="primary">저장하기</button></form>',
+    '<form><label>식품 이름<span class="named"><span id="icon"></span><input required maxlength="60" id="name" placeholder="예) 두부"></span></label><label>남은 용량<input maxlength="80" id="qty" placeholder="예) 반 모, 300g"></label><div class="pair"><label>구입일자<input type="date" min="1900-01-01" max="9999-12-31" id="buy"></label><label>유통기한<input type="date" min="1900-01-01" max="9999-12-31" id="exp"></label></div><label>보관 위치<select id="z"></select></label><label id="binLabel">세부 보관 위치<select id="bin"></select></label><label>위치 메모 (선택)<input maxlength="200" id="memo" placeholder="예) 안쪽 밀폐용기"></label><button class="primary">저장하기</button></form>',
   );
   zones.forEach((_, i) => $("#z").add(new Option(place(i), i)));
   let fields = ["name", "qty", "buy", "exp", "z", "memo"],
     v = draft?.values ||
       x || { buy: date(0), z: target < 0 ? groups[page][0] : target };
   for (let k of fields) $("#" + k).value = v[k] ?? "";
+  const showIcon = () =>
+    $("#icon").replaceChildren(pic(kindOf($("#name").value), "emoji"));
+  $("#name").oninput = showIcon;
+  showIcon();
   const id = x?.id || draft?.id || crypto.randomUUID();
   function fillBins(selected) {
     const opts = bins(+$("#z").value),
@@ -785,7 +830,6 @@ async function commit(old, values, id, undo = false) {
         slot = "";
       } else if (slot) slot = values.bin;
       soon = false;
-      search.value = "";
     }
     await refresh(id);
     if (undo) {
@@ -1235,7 +1279,6 @@ const switchPage = swipe({
     zone = -1;
     slot = "";
     soon = globalList = false;
-    search.value = "";
     highlight(page);
   },
   done() {

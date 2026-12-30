@@ -121,8 +121,7 @@ dialog {
   overflow: hidden;
 }
 aside,
-.tools,
-.filters {
+.tools {
   padding: 22px;
 }
 h2 {
@@ -144,11 +143,6 @@ h3 {
   background: var(--pale);
   color: var(--blue);
 }
-.filters {
-  padding-top: 0;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
-}
 input,
 select,
 textarea {
@@ -157,11 +151,6 @@ textarea {
   font-size: var(--input);
   padding: 10px;
   width: 100%;
-}
-#search {
-  background: #f3f6fa;
-  border: 0;
-  padding-left: 14px;
 }
 #order {
   width: auto;
@@ -322,13 +311,8 @@ p {
     font-size: var(--lg);
     margin-bottom: 5px;
   }
-  .tools,
-  .filters {
+  .tools {
     padding: 14px;
-  }
-  .filters {
-    padding-top: 0;
-    gap: 7px;
   }
   .actions {
     position: fixed;
@@ -370,9 +354,6 @@ p {
   #panel {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
-  #search {
-    padding-left: 9px;
-  }
   #order {
     font-size: var(--sm);
   }
@@ -385,16 +366,6 @@ p {
 #order {
   font-size: var(--input);
   flex: none;
-}
-#search {
-  flex: 1;
-  width: 0;
-}
-@media (max-width: 365px) {
-  .filters {
-    gap: 3px;
-    padding-inline: 8px;
-  }
 }
 .layout {
   grid-template-columns: 420px minmax(0, 1fr);
@@ -652,9 +623,6 @@ aside {
   }
   .tools {
     padding-bottom: 9px;
-  }
-  .filters {
-    padding-bottom: 10px;
   }
 }
 @media (max-width: 374px) {
@@ -1240,7 +1208,7 @@ button:disabled {
 #choices {
   overflow-wrap: anywhere;
 }
-.filters[hidden] + #list {
+.tools + #list {
   border-top: 1px solid var(--line);
 }
 
@@ -1360,7 +1328,7 @@ header svg {
   padding: 1px 4px;
   flex: none;
 }
-.plate :is(#ask, #settings) {
+.plate :is(#find, #ask, #settings) {
   width: 51px;
   padding: 0;
   color: inherit;
@@ -1595,12 +1563,7 @@ aside {
 .tools b {
   color: var(--muted);
 }
-.card .filters input {
-  background: var(--bg) !important;
-  border: none;
-  border-radius: 14px;
-}
-.card .filters select {
+.tools select {
   -webkit-appearance: none;
   appearance: none;
   height: 46px;
@@ -1735,8 +1698,14 @@ body:has(dialog[open]) {
   .tabs button {
     letter-spacing: -0.055em;
   }
-  .plate :is(#ask, #settings) {
+  .plate :is(#find, #ask, #settings) {
     width: 44px;
+  }
+  .plate {
+    padding-inline: 2px;
+  }
+  header h1 {
+    font-size: 26px;
   }
   aside {
     padding-inline: 9px;
@@ -1763,7 +1732,7 @@ body:has(dialog[open]) {
   .bar,
   .emoji,
   .badge:not(.hot, .warm),
-  .card .filters input {
+  #search {
     background: #303034 !important;
   }
   .cabinet {
@@ -1797,10 +1766,6 @@ body:has(dialog[open]) {
 .flash {
   background: var(--pale);
 }
-.filters input::placeholder {
-  color: var(--muted);
-  opacity: 1;
-}
 .row {
   scroll-margin-bottom: calc(136px + env(safe-area-inset-bottom));
 }
@@ -1811,9 +1776,6 @@ body:has(dialog[open]) {
 [data-preview="list"] p {
   text-align: center;
   padding: 20px 10px 26px;
-}
-[data-preview="search"] {
-  padding-left: 14px;
 }
 #panel .destination:active,
 .plate button:active,
@@ -1885,4 +1847,54 @@ header .tabs button {
   width: auto;
   flex: none;
   background: var(--surface);
+}
+/* 직접 그린 식품 그림은 옆의 그림문자와 같은 크기로 보인다 */
+.food {
+  display: block;
+  width: 1.15em;
+  height: 1.15em;
+  overflow: visible;
+  stroke: none;
+}
+.tools #order {
+  margin-left: auto;
+}
+.named {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.named #name {
+  flex: 1;
+}
+#icon .emoji {
+  width: 46px;
+  height: 46px;
+}
+/* 검색 창은 위쪽에 붙여 자판이 올라와도 입력칸과 결과가 보인다 */
+dialog.finding {
+  height: 90dvh;
+}
+#search {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 14px;
+  background: var(--bg);
+}
+#search::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+#count {
+  padding: 14px 0 8px;
+  font-size: 15px;
+}
+#panel #found .row {
+  padding-inline: 0;
+}
+#found .row:last-child {
+  border-bottom: 0;
 }

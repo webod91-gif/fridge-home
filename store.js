@@ -7,7 +7,7 @@ const normalize = (x) => ({
   ...x,
   buy: x.buy || "",
   exp: x.exp || "",
-  icon: iconFor(x.name),
+  ...kindOf(x.name),
 });
 const payload = ({ name, qty, buy, exp, z, bin, memo }) => ({
   name,
