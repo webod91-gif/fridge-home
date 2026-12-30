@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" class="quick" data-color="blue">
+<html lang="ko" class="quick" data-version="1.10.0" data-stage="앱 파일 받기">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -8,7 +8,7 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'sha256-IR+FL74ULMdgPYDfRVDjx4bgWJfZpcVx2GFmLTVAlLQ=' 'sha256-k0xWOk9UCEei/R7NcWT8Q+71KUeXMZZ3e2SVX1GZnpk=' 'sha256-z445tAmdemUEKgta8xVPv5AUSSvPaqIpeYTe5pS+2vU=' 'sha256-+kRPObrM5iUUMOw/ES2UUG/3U7ntNXmV4IH34Kw+/7E=' 'sha256-OUIIHTzJ5zpkNswfJLlToxKVSabf8JQ3MtKw5SofpBU=' 'sha256-zYy6qMmCNGRxvf2WBQLOQaa0eLKBs4k0iBOTBf0DugI='; connect-src 'self' https://*.supabase.co wss://*.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'sha256-6DCbKrxfpvmNc4UADv1zlXb3Jic/jmwMQNNo/bZuxoQ=' 'sha256-k0xWOk9UCEei/R7NcWT8Q+71KUeXMZZ3e2SVX1GZnpk=' 'sha256-z445tAmdemUEKgta8xVPv5AUSSvPaqIpeYTe5pS+2vU=' 'sha256-+kRPObrM5iUUMOw/ES2UUG/3U7ntNXmV4IH34Kw+/7E=' 'sha256-OUIIHTzJ5zpkNswfJLlToxKVSabf8JQ3MtKw5SofpBU=' 'sha256-+ZMFcNHiNp6Gm0PmiIjGXYSYLBrZ76O58k5aQPu0Ob0='; connect-src 'self' https://*.supabase.co wss://*.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <title>냉장고를 부탁해 · 간편 모드</title>
     <meta
@@ -30,13 +30,13 @@
       html.starting body {margin:0;background:#f2f2f7;color:#1c1c1e;font:16px/1.6 system-ui,sans-serif}
       html.starting :is(header,main,dialog,#toast){display:none!important}
       html.starting #notice {display:block!important;margin:20vh auto;padding:22px;width:min(82%,420px);box-sizing:border-box;background:white;border-radius:22px;text-align:center}
-      html.starting #notice span{display:block;margin-bottom:12px} #notice a{display:inline-flex;min-height:44px;align-items:center;padding:0 14px;background:#1c1c1e;color:white;border-radius:22px;text-decoration:none}
+      html.starting #notice span{display:block;margin-bottom:12px} #notice .diag{display:block;width:100%;margin-top:12px;font-size:13px;text-align:center} #notice a{display:inline-flex;min-height:44px;align-items:center;padding:0 14px;background:#1c1c1e;color:white;border-radius:22px;text-decoration:none}
     </style>
     
     <script>
       setTimeout(() => {
-        const startup=document.getElementById("startup");
-        if (startup) startup.textContent="연결이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.";
+        const startup=document.getElementById("startup"), root=document.documentElement.dataset;
+        if (startup) startup.textContent="연결이 늦어지고 있어요. 잠시 후 다시 시도해 주세요. 버전 "+root.version+" · 멈춘 단계: "+root.stage;
       },10000);
 </script>
   <style>:root {
@@ -47,7 +47,7 @@
   --deep: #142b50;
   --blue: #235bd0;
   --pale: #eaf2ff;
-  --banner: #dceaff;
+  --selected: #dceaff;
   --sm: 13px;
   --md: 15px;
   --input: 16px;
@@ -84,9 +84,6 @@ header {
 }
 header .wrap {
   height: 68px;
-}
-strong {
-  font-size: var(--lg);
 }
 small,
 .badge {
@@ -126,26 +123,6 @@ select {
 #settings {
   padding-right: 0;
 }
-.banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--banner);
-  border-radius: 20px;
-  margin: 26px 0 22px;
-  padding: 0 34px;
-  height: 164px;
-  overflow: hidden;
-  color: var(--deep);
-}
-.art {
-  width: 260px;
-  margin-right: 4%;
-}
-.banner span {
-  color: var(--blue);
-  font-weight: 700;
-}
 h1,
 h2,
 h3,
@@ -159,10 +136,6 @@ h1 {
 }
 b {
   color: var(--blue);
-}
-.banner button {
-  background: var(--deep);
-  color: white;
 }
 i {
   font: normal var(--lg) Arial;
@@ -194,32 +167,6 @@ h3 {
   font-size: var(--md);
   margin: 20px 0 8px;
 }
-.shelf {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  background: #c5d1e0;
-  border: 4px solid #c5d1e0;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.shelf button {
-  border-radius: 4px;
-  min-height: 54px;
-  background: #f4f7fb;
-  padding: 0 5px;
-  gap: 6px;
-}
-.wide {
-  grid-column: 1/-1;
-}
-.loc {
-  width: 100%;
-  margin-top: 14px;
-  background: var(--bg);
-}
-.active,
-.shelf .active,
 .primary {
   background: var(--blue);
   color: white;
@@ -251,16 +198,12 @@ textarea {
   border: 0;
   padding-left: 14px;
 }
-#order,
-#zones {
+#order {
   width: auto;
   white-space: nowrap;
   border: 0;
   font-size: var(--md);
   padding: 0 4px;
-}
-#zones {
-  display: none;
 }
 .row {
   width: 100%;
@@ -402,12 +345,6 @@ p {
   aside {
     display: none;
   }
-  #zones {
-    display: flex;
-  }
-  .art {
-    margin: 0;
-  }
 }
 @media (max-width: 640px) {
   .wrap {
@@ -416,29 +353,9 @@ p {
   header .wrap {
     height: 58px;
   }
-  .banner {
-    height: 134px;
-    margin: 14px 0;
-    padding: 0 16px;
-    border-radius: 15px;
-    position: relative;
-  }
-  .banner > div {
-    z-index: 1;
-  }
-  .banner span,
-  .banner button {
-    font-size: var(--sm);
-  }
   h1 {
     font-size: var(--lg);
     margin-bottom: 5px;
-  }
-  .art {
-    position: absolute;
-    width: 38%;
-    right: 0;
-    bottom: 12px;
   }
   .tools,
   .filters {
@@ -491,22 +408,16 @@ p {
   #search {
     padding-left: 9px;
   }
-  #order,
-  #zones {
+  #order {
     font-size: var(--sm);
   }
 }
 @media (max-width: 365px) {
-  .art {
-    width: 30%;
-    bottom: 8px;
-  }
   .actions button {
     padding: 0 4px;
   }
 }
-#order,
-#zones {
+#order {
   font-size: var(--input);
   flex: none;
 }
@@ -514,13 +425,7 @@ p {
   flex: 1;
   width: 0;
 }
-#zones {
-  font-size: var(--md);
-}
 @media (max-width: 365px) {
-  #zones {
-    font-size: var(--sm);
-  }
   .filters {
     gap: 3px;
     padding-inline: 8px;
@@ -953,7 +858,7 @@ aside {
 .pocket[aria-pressed="true"] {
   outline: 3px solid var(--blue);
   outline-offset: -2px;
-  background: var(--banner);
+  background: var(--selected);
 }
 .pocket[aria-pressed="true"] .caption {
   color: var(--blue);
@@ -1175,7 +1080,7 @@ aside {
   border-color: #8196af;
 }
 .middle .drawer[aria-pressed="true"] {
-  background: var(--banner);
+  background: var(--selected);
 }
 .model3,
 .model1,
@@ -1348,9 +1253,6 @@ button:disabled {
 @media (max-width: 380px) {
   header .wrap {
     gap: 6px;
-  }
-  strong {
-    font-size: var(--input);
   }
 }
 @media (min-width: 641px) and (max-width: 1023px) {
@@ -1833,7 +1735,8 @@ body:has(dialog[open]) {
     font-size: 12px;
   }
   .layout {
-    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+    /* 맨 아래 줄도 저장 알림 위로 올라올 수 있는 여백 */
+    padding-bottom: calc(176px + env(safe-area-inset-bottom));
   }
   .map .fridge {
     height: 270px;
@@ -1972,6 +1875,42 @@ header .tabs button {
   #main {
     min-height: calc(100dvh - 90px - env(safe-area-inset-top));
   }
+}
+/* 상태 안내와 입력 복원 */
+.pick input {
+  flex: none;
+}
+#toast.up {
+  top: calc(14px + env(safe-area-inset-top));
+  bottom: auto;
+}
+.diag {
+  width: 100%;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+#prefs .diag {
+  padding-top: 6px;
+}
+.restored {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 15px;
+}
+#panel .restored button.soft {
+  width: auto;
+  flex: none;
+  background: var(--surface);
 }
 
 body {font-family:system-ui,sans-serif}
@@ -2307,6 +2246,26 @@ const groups = [[3, 4, 5], [0, 1, 2], [6]];
 let page = 0,
   globalList = false;
 const original = $(".layout").cloneNode(true);
+const VIEW = "kitchen.view",
+  DRAFT = "kitchen.draft";
+function readSaved(name) {
+  try {
+    return JSON.parse(localStorage.getItem(name));
+  } catch {
+    return null;
+  }
+}
+function saveView() {
+  try {
+    localStorage.setItem(
+      VIEW,
+      JSON.stringify({ page, order: order.selectedIndex }),
+    );
+  } catch {} // 보던 화면은 저장하지 못해도 재고에 영향이 없다
+}
+const savedView = readSaved(VIEW);
+if (pages[savedView?.page]) page = savedView.page;
+if (order.options[savedView?.order]) order.selectedIndex = savedView.order;
 function highlight(i) {
   $(".tabs").style.setProperty("--i", i);
   document.querySelectorAll("[data-page]").forEach((b, j) => {
@@ -2335,6 +2294,14 @@ function msg(t) {
   (dialog.open ? dialog : document.body).append(e);
   e.textContent = t;
   e.hidden = false;
+  // 방금 넣은 줄을 가리면 위쪽에 띄운다
+  e.classList.remove("up");
+  const row = $("#list .flash")?.getBoundingClientRect(),
+    box = e.getBoundingClientRect();
+  e.classList.toggle(
+    "up",
+    !!row && row.top < box.bottom && row.bottom > box.top,
+  );
   clearTimeout(timer);
   timer = setTimeout(() => (e.hidden = true), 2500);
 }
@@ -2346,6 +2313,8 @@ function openPanel(title, html = "") {
 }
 dialog.addEventListener("close", () => {
   if (dialog.querySelector("#toast")) document.body.append($("#toast"));
+  clearDraft();
+  if (updateHeld) offerUpdate();
 });
 $("#close").onclick = () => dialog.close();
 let slot = "",
@@ -2572,6 +2541,14 @@ function chooseSoon() {
   render();
 }
 
+function showToday() {
+  $("#today").textContent = new Intl.DateTimeFormat("ko-KR", {
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+    timeZone: "Asia/Seoul",
+  }).format(new Date());
+}
 function render(flash, root = main, current = page) {
   const preview = root !== main;
   const q = (sel) => root.querySelector(sel);
@@ -2581,13 +2558,9 @@ function render(flash, root = main, current = page) {
   const all = !preview && globalList,
     query = preview ? "" : search.value.trim();
   if (!preview) {
+    saveView();
     highlight(page);
-    $("#today").textContent = new Intl.DateTimeFormat("ko-KR", {
-      month: "long",
-      day: "numeric",
-      weekday: "short",
-      timeZone: "Asia/Seoul",
-    }).format(new Date());
+    showToday();
   }
   locations(q("#side"), current, z, due);
   const scope = q("#scope");
@@ -2685,16 +2658,30 @@ function render(flash, root = main, current = page) {
   }
 }
 search.oninput = order.onchange = () => render();
-function edit(x, target = zone) {
+// 입력 중인 식품은 바로 기기에 보관한다. 창을 닫거나 저장하면 지운다
+function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT);
+  } catch {}
+}
+function restoreDraft() {
+  const draft = readSaved(DRAFT);
+  if (!draft || dialog.open) return;
+  if (draft.account !== (account || "") || !draft.values) return clearDraft();
+  edit(draft.x || undefined, draft.values.z, draft);
+}
+function edit(x, target = zone, draft = null) {
+  if (!draft) clearDraft();
   openPanel(
     x ? "식품 수정" : "식품 추가",
     '<form><label>식품 이름<input required maxlength="60" id="name" placeholder="예) 두부"></label><label>남은 용량<input maxlength="80" id="qty" placeholder="예) 반 모, 300g"></label><div class="pair"><label>구입일자<input type="date" min="1900-01-01" max="9999-12-31" id="buy"></label><label>유통기한<input type="date" min="1900-01-01" max="9999-12-31" id="exp"></label></div><label>보관 위치<select id="z"></select></label><label id="binLabel">세부 보관 위치<select id="bin"></select></label><label>위치 메모 (선택)<input maxlength="200" id="memo" placeholder="예) 안쪽 밀폐용기"></label><button class="primary">저장하기</button></form>',
   );
   zones.forEach((_, i) => $("#z").add(new Option(place(i), i)));
   let fields = ["name", "qty", "buy", "exp", "z", "memo"],
-    v = x || { buy: date(0), z: target < 0 ? groups[page][0] : target };
+    v = draft?.values ||
+      x || { buy: date(0), z: target < 0 ? groups[page][0] : target };
   for (let k of fields) $("#" + k).value = v[k] ?? "";
-  const id = x?.id || crypto.randomUUID();
+  const id = x?.id || draft?.id || crypto.randomUUID();
   function fillBins(selected) {
     const opts = bins(+$("#z").value),
       sel = $("#bin");
@@ -2703,7 +2690,7 @@ function edit(x, target = zone) {
     opts.forEach((key) => sel.add(new Option(key, key)));
     if (opts.includes(selected)) sel.value = selected;
   }
-  fillBins(x ? x.bin : target === zone ? slot : "");
+  fillBins(draft ? v.bin : x ? x.bin : target === zone ? slot : "");
   $("#z").onchange = () => fillBins("");
   fields.push("bin");
   const clearDateError = () => {
@@ -2717,6 +2704,32 @@ function edit(x, target = zone) {
       error.remove();
   };
   $("#buy").oninput = $("#exp").oninput = clearDateError;
+  let warned = false;
+  $("form").addEventListener("input", () => {
+    const values = Object.fromEntries(fields.map((k) => [k, $("#" + k).value]));
+    values.z = +values.z;
+    try {
+      localStorage.setItem(
+        DRAFT,
+        JSON.stringify({ account: account || "", x: x || null, id, values }),
+      );
+    } catch {
+      if (!warned)
+        msg("작성 중인 내용을 임시로 보관하지 못했어요. 바로 저장해 주세요.");
+      warned = true;
+    }
+  });
+  if (draft) {
+    const note = node("div", "", "restored");
+    note.append(
+      node("span", "작성 중이던 내용을 불러왔어요."),
+      btn("지우기", "soft", () => {
+        clearDraft();
+        edit(x && (data.find((y) => y.id === x.id) || x), target);
+      }),
+    );
+    panel.prepend(note);
+  }
   $("form").onsubmit = (e) => {
     e.preventDefault();
     let y = Object.fromEntries(fields.map((k) => [k, $("#" + k).value.trim()]));
@@ -2833,9 +2846,70 @@ function panelError(message) {
   dialog.scrollTop = 0;
   return e;
 }
+const root = document.documentElement,
+  quick = root.classList.contains("quick"),
+  version = "버전 " + root.dataset.version;
+// 멈춘 자리를 화면에서 바로 알 수 있게 시작 단계를 남긴다
+function stage(name) {
+  root.dataset.stage = name;
+}
 function showNotice(message, ...controls) {
-  notice.replaceChildren(node("span", message), ...controls);
+  const at = root.dataset.stage;
+  notice.replaceChildren(
+    node("span", message),
+    ...controls,
+    node("small", version + (at ? " · 멈춘 단계: " + at : ""), "diag"),
+  );
   notice.hidden = false;
+}
+let waiting = null,
+  updateHeld = false;
+function applyUpdate() {
+  let done = false;
+  const reload = () => {
+    if (!done) location.reload();
+    done = true;
+  };
+  navigator.serviceWorker.addEventListener("controllerchange", reload);
+  waiting.postMessage("go");
+  setTimeout(reload, 4000);
+}
+function offerUpdate() {
+  updateHeld = dialog.open;
+  if (updateHeld) return;
+  msg("새 버전이 있어요");
+  const toast = $("#toast");
+  toast.append(btn("새로고침", "", applyUpdate));
+  clearTimeout(timer);
+  timer = setTimeout(() => (toast.hidden = true), 10000);
+}
+function watchUpdate() {
+  if (quick || !("serviceWorker" in navigator) || location.protocol === "file:")
+    return;
+  navigator.serviceWorker.ready
+    .then((registration) => {
+      const check = () => {
+        if (!registration.waiting || !navigator.serviceWorker.controller)
+          return;
+        waiting = registration.waiting;
+        offerUpdate();
+      };
+      const follow = () => {
+        const worker = registration.installing;
+        worker?.addEventListener("statechange", () => {
+          if (worker.state === "installed") setTimeout(check, 0);
+        });
+      };
+      registration.addEventListener("updatefound", follow);
+      follow();
+      check();
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) return;
+        registration.update().catch(() => {});
+        check();
+      });
+    })
+    .catch(() => {});
 }
 function lock(flag) {
   busy = flag;
@@ -2860,7 +2934,8 @@ async function withDeadline(task) {
   }
 }
 async function refresh(flashId) {
-  const current = ++seq;
+  const current = ++seq,
+    first = !loaded;
   try {
     const next = await withDeadline(readRows());
     if (current !== seq) return;
@@ -2877,10 +2952,15 @@ async function refresh(flashId) {
       render(data.find((x) => x.id === flashId));
     loaded = true;
     lastDay = date();
+    stage("");
     if (shared && !channel) subscribe();
+    if (first) restoreDraft();
   } catch (e) {
     if (current !== seq) return;
     const denied = e.message === "denied";
+    stage(
+      denied ? "가족 등록 확인" : shared ? "가족 재고 조회" : "저장소 확인",
+    );
     if (denied) {
       if (channel) {
         cloud.removeChannel(channel);
@@ -2991,6 +3071,7 @@ async function commit(old, values, id, undo = false) {
 }
 let lastRemoved;
 async function signout() {
+  clearDraft();
   if (cloud) {
     await cloud.auth.signOut({ scope: "local" });
     location.reload();
@@ -3055,6 +3136,7 @@ async function importFile(file) {
   }
 }
 $("#settings").onclick = () => {
+  updateHeld = false;
   openPanel("설정", '<div id="prefs"></div>');
   const prefs = $("#prefs");
   prefs.append(
@@ -3085,8 +3167,12 @@ $("#settings").onclick = () => {
         ),
       );
   }
+  if (waiting) prefs.append(btn("새 버전으로 바꾸기", "primary", applyUpdate));
+  prefs.append(node("p", version, "diag"));
 };
 async function boot() {
+  if (window.fridgeLeaving) return;
+  showToday();
   try {
     if (
       !shared &&
@@ -3104,6 +3190,7 @@ async function boot() {
         throw Error();
       const startup = $("#startup");
       if (startup) startup.textContent = "구글 로그인 상태를 확인하고 있어요";
+      stage("구글 로그인 확인");
       connect();
       const {
         data: { session },
@@ -3112,10 +3199,15 @@ async function boot() {
       if (error) throw error;
       if (!session) {
         mode.textContent = "로그인";
+        stage("");
         showNotice(
           "두 분이 함께 쓰는 냉장고입니다. 등록한 구글 계정으로 로그인하세요.",
           btn("구글로 로그인", "primary", async () => {
             const redirectTo = new URL("./", location.href).href;
+            try {
+              if (quick) localStorage.setItem("kitchen.quick", Date.now());
+              else localStorage.removeItem("kitchen.quick");
+            } catch {}
             const { error } = await cloud.auth.signInWithOAuth({
               provider: "google",
               options: {
@@ -3129,6 +3221,7 @@ async function boot() {
         return;
       }
       if (startup) startup.textContent = "가족 재고를 불러오고 있어요";
+      stage("가족 재고 조회");
       account = session.user.id;
       history.replaceState(null, "", location.pathname);
     } else {
@@ -3170,11 +3263,6 @@ async function boot() {
     );
   }
 }
-if ("serviceWorker" in navigator && location.protocol === "http:")
-  navigator.serviceWorker
-    .register("./sw.js")
-    .catch(() => msg("앱 캐시를 준비하지 못했어요"));
-
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const GAP = 14,
@@ -3385,6 +3473,7 @@ const switchPage = swipe({
 document
   .querySelectorAll("[data-page]")
   .forEach((b) => (b.onclick = () => switchPage(b.dataset.page)));
+watchUpdate();
 boot();
 </script>
   </body>

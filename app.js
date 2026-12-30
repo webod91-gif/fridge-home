@@ -19,6 +19,26 @@ const groups = [[3, 4, 5], [0, 1, 2], [6]];
 let page = 0,
   globalList = false;
 const original = $(".layout").cloneNode(true);
+const VIEW = "kitchen.view",
+  DRAFT = "kitchen.draft";
+function readSaved(name) {
+  try {
+    return JSON.parse(localStorage.getItem(name));
+  } catch {
+    return null;
+  }
+}
+function saveView() {
+  try {
+    localStorage.setItem(
+      VIEW,
+      JSON.stringify({ page, order: order.selectedIndex }),
+    );
+  } catch {} // 보던 화면은 저장하지 못해도 재고에 영향이 없다
+}
+const savedView = readSaved(VIEW);
+if (pages[savedView?.page]) page = savedView.page;
+if (order.options[savedView?.order]) order.selectedIndex = savedView.order;
 function highlight(i) {
   $(".tabs").style.setProperty("--i", i);
   document.querySelectorAll("[data-page]").forEach((b, j) => {
@@ -47,6 +67,14 @@ function msg(t) {
   (dialog.open ? dialog : document.body).append(e);
   e.textContent = t;
   e.hidden = false;
+  // 방금 넣은 줄을 가리면 위쪽에 띄운다
+  e.classList.remove("up");
+  const row = $("#list .flash")?.getBoundingClientRect(),
+    box = e.getBoundingClientRect();
+  e.classList.toggle(
+    "up",
+    !!row && row.top < box.bottom && row.bottom > box.top,
+  );
   clearTimeout(timer);
   timer = setTimeout(() => (e.hidden = true), 2500);
 }
@@ -58,6 +86,8 @@ function openPanel(title, html = "") {
 }
 dialog.addEventListener("close", () => {
   if (dialog.querySelector("#toast")) document.body.append($("#toast"));
+  clearDraft();
+  if (updateHeld) offerUpdate();
 });
 $("#close").onclick = () => dialog.close();
 let slot = "",
@@ -284,6 +314,14 @@ function chooseSoon() {
   render();
 }
 
+function showToday() {
+  $("#today").textContent = new Intl.DateTimeFormat("ko-KR", {
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+    timeZone: "Asia/Seoul",
+  }).format(new Date());
+}
 function render(flash, root = main, current = page) {
   const preview = root !== main;
   const q = (sel) => root.querySelector(sel);
@@ -293,13 +331,9 @@ function render(flash, root = main, current = page) {
   const all = !preview && globalList,
     query = preview ? "" : search.value.trim();
   if (!preview) {
+    saveView();
     highlight(page);
-    $("#today").textContent = new Intl.DateTimeFormat("ko-KR", {
-      month: "long",
-      day: "numeric",
-      weekday: "short",
-      timeZone: "Asia/Seoul",
-    }).format(new Date());
+    showToday();
   }
   locations(q("#side"), current, z, due);
   const scope = q("#scope");
@@ -397,16 +431,30 @@ function render(flash, root = main, current = page) {
   }
 }
 search.oninput = order.onchange = () => render();
-function edit(x, target = zone) {
+// 입력 중인 식품은 바로 기기에 보관한다. 창을 닫거나 저장하면 지운다
+function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT);
+  } catch {}
+}
+function restoreDraft() {
+  const draft = readSaved(DRAFT);
+  if (!draft || dialog.open) return;
+  if (draft.account !== (account || "") || !draft.values) return clearDraft();
+  edit(draft.x || undefined, draft.values.z, draft);
+}
+function edit(x, target = zone, draft = null) {
+  if (!draft) clearDraft();
   openPanel(
     x ? "식품 수정" : "식품 추가",
     '<form><label>식품 이름<input required maxlength="60" id="name" placeholder="예) 두부"></label><label>남은 용량<input maxlength="80" id="qty" placeholder="예) 반 모, 300g"></label><div class="pair"><label>구입일자<input type="date" min="1900-01-01" max="9999-12-31" id="buy"></label><label>유통기한<input type="date" min="1900-01-01" max="9999-12-31" id="exp"></label></div><label>보관 위치<select id="z"></select></label><label id="binLabel">세부 보관 위치<select id="bin"></select></label><label>위치 메모 (선택)<input maxlength="200" id="memo" placeholder="예) 안쪽 밀폐용기"></label><button class="primary">저장하기</button></form>',
   );
   zones.forEach((_, i) => $("#z").add(new Option(place(i), i)));
   let fields = ["name", "qty", "buy", "exp", "z", "memo"],
-    v = x || { buy: date(0), z: target < 0 ? groups[page][0] : target };
+    v = draft?.values ||
+      x || { buy: date(0), z: target < 0 ? groups[page][0] : target };
   for (let k of fields) $("#" + k).value = v[k] ?? "";
-  const id = x?.id || crypto.randomUUID();
+  const id = x?.id || draft?.id || crypto.randomUUID();
   function fillBins(selected) {
     const opts = bins(+$("#z").value),
       sel = $("#bin");
@@ -415,7 +463,7 @@ function edit(x, target = zone) {
     opts.forEach((key) => sel.add(new Option(key, key)));
     if (opts.includes(selected)) sel.value = selected;
   }
-  fillBins(x ? x.bin : target === zone ? slot : "");
+  fillBins(draft ? v.bin : x ? x.bin : target === zone ? slot : "");
   $("#z").onchange = () => fillBins("");
   fields.push("bin");
   const clearDateError = () => {
@@ -429,6 +477,32 @@ function edit(x, target = zone) {
       error.remove();
   };
   $("#buy").oninput = $("#exp").oninput = clearDateError;
+  let warned = false;
+  $("form").addEventListener("input", () => {
+    const values = Object.fromEntries(fields.map((k) => [k, $("#" + k).value]));
+    values.z = +values.z;
+    try {
+      localStorage.setItem(
+        DRAFT,
+        JSON.stringify({ account: account || "", x: x || null, id, values }),
+      );
+    } catch {
+      if (!warned)
+        msg("작성 중인 내용을 임시로 보관하지 못했어요. 바로 저장해 주세요.");
+      warned = true;
+    }
+  });
+  if (draft) {
+    const note = node("div", "", "restored");
+    note.append(
+      node("span", "작성 중이던 내용을 불러왔어요."),
+      btn("지우기", "soft", () => {
+        clearDraft();
+        edit(x && (data.find((y) => y.id === x.id) || x), target);
+      }),
+    );
+    panel.prepend(note);
+  }
   $("form").onsubmit = (e) => {
     e.preventDefault();
     let y = Object.fromEntries(fields.map((k) => [k, $("#" + k).value.trim()]));
@@ -545,9 +619,70 @@ function panelError(message) {
   dialog.scrollTop = 0;
   return e;
 }
+const root = document.documentElement,
+  quick = root.classList.contains("quick"),
+  version = "버전 " + root.dataset.version;
+// 멈춘 자리를 화면에서 바로 알 수 있게 시작 단계를 남긴다
+function stage(name) {
+  root.dataset.stage = name;
+}
 function showNotice(message, ...controls) {
-  notice.replaceChildren(node("span", message), ...controls);
+  const at = root.dataset.stage;
+  notice.replaceChildren(
+    node("span", message),
+    ...controls,
+    node("small", version + (at ? " · 멈춘 단계: " + at : ""), "diag"),
+  );
   notice.hidden = false;
+}
+let waiting = null,
+  updateHeld = false;
+function applyUpdate() {
+  let done = false;
+  const reload = () => {
+    if (!done) location.reload();
+    done = true;
+  };
+  navigator.serviceWorker.addEventListener("controllerchange", reload);
+  waiting.postMessage("go");
+  setTimeout(reload, 4000);
+}
+function offerUpdate() {
+  updateHeld = dialog.open;
+  if (updateHeld) return;
+  msg("새 버전이 있어요");
+  const toast = $("#toast");
+  toast.append(btn("새로고침", "", applyUpdate));
+  clearTimeout(timer);
+  timer = setTimeout(() => (toast.hidden = true), 10000);
+}
+function watchUpdate() {
+  if (quick || !("serviceWorker" in navigator) || location.protocol === "file:")
+    return;
+  navigator.serviceWorker.ready
+    .then((registration) => {
+      const check = () => {
+        if (!registration.waiting || !navigator.serviceWorker.controller)
+          return;
+        waiting = registration.waiting;
+        offerUpdate();
+      };
+      const follow = () => {
+        const worker = registration.installing;
+        worker?.addEventListener("statechange", () => {
+          if (worker.state === "installed") setTimeout(check, 0);
+        });
+      };
+      registration.addEventListener("updatefound", follow);
+      follow();
+      check();
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) return;
+        registration.update().catch(() => {});
+        check();
+      });
+    })
+    .catch(() => {});
 }
 function lock(flag) {
   busy = flag;
@@ -572,7 +707,8 @@ async function withDeadline(task) {
   }
 }
 async function refresh(flashId) {
-  const current = ++seq;
+  const current = ++seq,
+    first = !loaded;
   try {
     const next = await withDeadline(readRows());
     if (current !== seq) return;
@@ -589,10 +725,15 @@ async function refresh(flashId) {
       render(data.find((x) => x.id === flashId));
     loaded = true;
     lastDay = date();
+    stage("");
     if (shared && !channel) subscribe();
+    if (first) restoreDraft();
   } catch (e) {
     if (current !== seq) return;
     const denied = e.message === "denied";
+    stage(
+      denied ? "가족 등록 확인" : shared ? "가족 재고 조회" : "저장소 확인",
+    );
     if (denied) {
       if (channel) {
         cloud.removeChannel(channel);
@@ -703,6 +844,7 @@ async function commit(old, values, id, undo = false) {
 }
 let lastRemoved;
 async function signout() {
+  clearDraft();
   if (cloud) {
     await cloud.auth.signOut({ scope: "local" });
     location.reload();
@@ -767,6 +909,7 @@ async function importFile(file) {
   }
 }
 $("#settings").onclick = () => {
+  updateHeld = false;
   openPanel("설정", '<div id="prefs"></div>');
   const prefs = $("#prefs");
   prefs.append(
@@ -797,8 +940,12 @@ $("#settings").onclick = () => {
         ),
       );
   }
+  if (waiting) prefs.append(btn("새 버전으로 바꾸기", "primary", applyUpdate));
+  prefs.append(node("p", version, "diag"));
 };
 async function boot() {
+  if (window.fridgeLeaving) return;
+  showToday();
   try {
     if (
       !shared &&
@@ -816,6 +963,7 @@ async function boot() {
         throw Error();
       const startup = $("#startup");
       if (startup) startup.textContent = "구글 로그인 상태를 확인하고 있어요";
+      stage("구글 로그인 확인");
       connect();
       const {
         data: { session },
@@ -824,10 +972,15 @@ async function boot() {
       if (error) throw error;
       if (!session) {
         mode.textContent = "로그인";
+        stage("");
         showNotice(
           "두 분이 함께 쓰는 냉장고입니다. 등록한 구글 계정으로 로그인하세요.",
           btn("구글로 로그인", "primary", async () => {
             const redirectTo = new URL("./", location.href).href;
+            try {
+              if (quick) localStorage.setItem("kitchen.quick", Date.now());
+              else localStorage.removeItem("kitchen.quick");
+            } catch {}
             const { error } = await cloud.auth.signInWithOAuth({
               provider: "google",
               options: {
@@ -841,6 +994,7 @@ async function boot() {
         return;
       }
       if (startup) startup.textContent = "가족 재고를 불러오고 있어요";
+      stage("가족 재고 조회");
       account = session.user.id;
       history.replaceState(null, "", location.pathname);
     } else {
@@ -882,11 +1036,6 @@ async function boot() {
     );
   }
 }
-if ("serviceWorker" in navigator && location.protocol === "http:")
-  navigator.serviceWorker
-    .register("./sw.js")
-    .catch(() => msg("앱 캐시를 준비하지 못했어요"));
-
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const GAP = 14,
@@ -1097,4 +1246,5 @@ const switchPage = swipe({
 document
   .querySelectorAll("[data-page]")
   .forEach((b) => (b.onclick = () => switchPage(b.dataset.page)));
+watchUpdate();
 boot();

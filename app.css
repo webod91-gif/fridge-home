@@ -12,7 +12,7 @@
   --deep: #142b50;
   --blue: #235bd0;
   --pale: #eaf2ff;
-  --banner: #dceaff;
+  --selected: #dceaff;
   --sm: 13px;
   --md: 15px;
   --input: 16px;
@@ -49,9 +49,6 @@ header {
 }
 header .wrap {
   height: 68px;
-}
-strong {
-  font-size: var(--lg);
 }
 small,
 .badge {
@@ -91,26 +88,6 @@ select {
 #settings {
   padding-right: 0;
 }
-.banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--banner);
-  border-radius: 20px;
-  margin: 26px 0 22px;
-  padding: 0 34px;
-  height: 164px;
-  overflow: hidden;
-  color: var(--deep);
-}
-.art {
-  width: 260px;
-  margin-right: 4%;
-}
-.banner span {
-  color: var(--blue);
-  font-weight: 700;
-}
 h1,
 h2,
 h3,
@@ -124,10 +101,6 @@ h1 {
 }
 b {
   color: var(--blue);
-}
-.banner button {
-  background: var(--deep);
-  color: white;
 }
 i {
   font: normal var(--lg) Arial;
@@ -159,32 +132,6 @@ h3 {
   font-size: var(--md);
   margin: 20px 0 8px;
 }
-.shelf {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  background: #c5d1e0;
-  border: 4px solid #c5d1e0;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.shelf button {
-  border-radius: 4px;
-  min-height: 54px;
-  background: #f4f7fb;
-  padding: 0 5px;
-  gap: 6px;
-}
-.wide {
-  grid-column: 1/-1;
-}
-.loc {
-  width: 100%;
-  margin-top: 14px;
-  background: var(--bg);
-}
-.active,
-.shelf .active,
 .primary {
   background: var(--blue);
   color: white;
@@ -216,16 +163,12 @@ textarea {
   border: 0;
   padding-left: 14px;
 }
-#order,
-#zones {
+#order {
   width: auto;
   white-space: nowrap;
   border: 0;
   font-size: var(--md);
   padding: 0 4px;
-}
-#zones {
-  display: none;
 }
 .row {
   width: 100%;
@@ -367,12 +310,6 @@ p {
   aside {
     display: none;
   }
-  #zones {
-    display: flex;
-  }
-  .art {
-    margin: 0;
-  }
 }
 @media (max-width: 640px) {
   .wrap {
@@ -381,29 +318,9 @@ p {
   header .wrap {
     height: 58px;
   }
-  .banner {
-    height: 134px;
-    margin: 14px 0;
-    padding: 0 16px;
-    border-radius: 15px;
-    position: relative;
-  }
-  .banner > div {
-    z-index: 1;
-  }
-  .banner span,
-  .banner button {
-    font-size: var(--sm);
-  }
   h1 {
     font-size: var(--lg);
     margin-bottom: 5px;
-  }
-  .art {
-    position: absolute;
-    width: 38%;
-    right: 0;
-    bottom: 12px;
   }
   .tools,
   .filters {
@@ -456,22 +373,16 @@ p {
   #search {
     padding-left: 9px;
   }
-  #order,
-  #zones {
+  #order {
     font-size: var(--sm);
   }
 }
 @media (max-width: 365px) {
-  .art {
-    width: 30%;
-    bottom: 8px;
-  }
   .actions button {
     padding: 0 4px;
   }
 }
-#order,
-#zones {
+#order {
   font-size: var(--input);
   flex: none;
 }
@@ -479,13 +390,7 @@ p {
   flex: 1;
   width: 0;
 }
-#zones {
-  font-size: var(--md);
-}
 @media (max-width: 365px) {
-  #zones {
-    font-size: var(--sm);
-  }
   .filters {
     gap: 3px;
     padding-inline: 8px;
@@ -918,7 +823,7 @@ aside {
 .pocket[aria-pressed="true"] {
   outline: 3px solid var(--blue);
   outline-offset: -2px;
-  background: var(--banner);
+  background: var(--selected);
 }
 .pocket[aria-pressed="true"] .caption {
   color: var(--blue);
@@ -1140,7 +1045,7 @@ aside {
   border-color: #8196af;
 }
 .middle .drawer[aria-pressed="true"] {
-  background: var(--banner);
+  background: var(--selected);
 }
 .model3,
 .model1,
@@ -1313,9 +1218,6 @@ button:disabled {
 @media (max-width: 380px) {
   header .wrap {
     gap: 6px;
-  }
-  strong {
-    font-size: var(--input);
   }
 }
 @media (min-width: 641px) and (max-width: 1023px) {
@@ -1798,7 +1700,8 @@ body:has(dialog[open]) {
     font-size: 12px;
   }
   .layout {
-    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+    /* 맨 아래 줄도 저장 알림 위로 올라올 수 있는 여백 */
+    padding-bottom: calc(176px + env(safe-area-inset-bottom));
   }
   .map .fridge {
     height: 270px;
@@ -1937,4 +1840,40 @@ header .tabs button {
   #main {
     min-height: calc(100dvh - 90px - env(safe-area-inset-top));
   }
+}
+/* 상태 안내와 입력 복원 */
+.pick input {
+  flex: none;
+}
+#toast.up {
+  top: calc(14px + env(safe-area-inset-top));
+  bottom: auto;
+}
+.diag {
+  width: 100%;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+#prefs .diag {
+  padding-top: 6px;
+}
+.restored {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 15px;
+}
+#panel .restored button.soft {
+  width: auto;
+  flex: none;
+  background: var(--surface);
 }
