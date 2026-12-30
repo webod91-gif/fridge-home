@@ -558,10 +558,23 @@ function lock(flag) {
 dialog.oncancel = (e) => {
   if (busy) e.preventDefault();
 };
+async function withDeadline(task) {
+  let timeout;
+  try {
+    return await Promise.race([
+      task,
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(Error("timeout")), 15000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 async function refresh(flashId) {
   const current = ++seq;
   try {
-    const next = await readRows();
+    const next = await withDeadline(readRows());
     if (current !== seq) return;
     const changed = JSON.stringify(next) !== JSON.stringify(data);
     data = next;
@@ -830,7 +843,7 @@ async function boot() {
       const {
         data: { session },
         error,
-      } = await cloud.auth.getSession();
+      } = await withDeadline(cloud.auth.getSession());
       if (error) throw error;
       if (!session) {
         mode.textContent = "로그인";
@@ -885,11 +898,13 @@ async function boot() {
       shared
         ? "공유 연결 설정과 로그인 상태를 확인해 주세요."
         : "브라우저에서 저장을 허용한 다음 다시 시도해 주세요.",
-      btn("다시 열기", "soft", () => location.replace(location.pathname)),
+      btn("다시 열기", "soft", () =>
+        location.replace("./index.html?recover=" + Date.now()),
+      ),
     );
   }
 }
-if ("serviceWorker" in navigator && location.protocol !== "file:")
+if ("serviceWorker" in navigator && location.protocol === "http:")
   navigator.serviceWorker
     .register("./sw.js")
     .catch(() => msg("앱 캐시를 준비하지 못했어요"));
