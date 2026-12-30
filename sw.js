@@ -1,14 +1,14 @@
 // VERSION과 ASSETS는 qa/build.py가 채운다. 직접 고치지 않는다.
-const VERSION = "1.10.0";
+const VERSION = "1.11.0";
 const ASSETS = {
-  "./index.html": "sha256-22jA+dCHadYKrWvNZgbIeDJxCubgdjWIwbqYXcdl0vE=",
+  "./index.html": "sha256-CljGhiGtU57aYIo0YbSiBjfNZhzN88HMDjmnK/q2iWI=",
   "./manifest.webmanifest": "sha256-VMDeR4KQ7BurbJY2Uch4Tc0Oo/4764JaJQpXFmVs6/8=",
-  "./app.css?v=1.10.0": "sha256-45PW+Rst/7Y68g451/QG74/2OngSTvxZbRWsDtNHpPU=",
-  "./config.js?v=1.10.0": "sha256-k0xWOk9UCEei/R7NcWT8Q+71KUeXMZZ3e2SVX1GZnpk=",
-  "./supabase.js?v=1.10.0": "sha256-TsO36HseQcOxHmL/OloGa7jzXMGKnwbql+A+1YlSt4I=",
-  "./core.js?v=1.10.0": "sha256-+kRPObrM5iUUMOw/ES2UUG/3U7ntNXmV4IH34Kw+/7E=",
-  "./store.js?v=1.10.0": "sha256-OUIIHTzJ5zpkNswfJLlToxKVSabf8JQ3MtKw5SofpBU=",
-  "./app.js?v=1.10.0": "sha256-+ZMFcNHiNp6Gm0PmiIjGXYSYLBrZ76O58k5aQPu0Ob0="
+  "./app.css?v=1.11.0": "sha256-n7k/ReKqd8svR0zP1uXjINWmLuYhzEjpIf5or4ZMr6Q=",
+  "./config.js?v=1.11.0": "sha256-k0xWOk9UCEei/R7NcWT8Q+71KUeXMZZ3e2SVX1GZnpk=",
+  "./supabase.js?v=1.11.0": "sha256-TsO36HseQcOxHmL/OloGa7jzXMGKnwbql+A+1YlSt4I=",
+  "./core.js?v=1.11.0": "sha256-+kRPObrM5iUUMOw/ES2UUG/3U7ntNXmV4IH34Kw+/7E=",
+  "./store.js?v=1.11.0": "sha256-OUIIHTzJ5zpkNswfJLlToxKVSabf8JQ3MtKw5SofpBU=",
+  "./app.js?v=1.11.0": "sha256-U9QB4lmKNC45bZhBbhnWEfhtSyCO1/iJjCb4875uYy4="
 };
 const prefix = "fridge-" + self.registration.scope + "-",
   cacheName = prefix + VERSION;
@@ -84,7 +84,7 @@ self.addEventListener("fetch", (event) => {
       return (
         saved ||
         new Response(
-          '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>냉장고를 부탁해</title><body style="font:18px system-ui;padding:12vh 7%"><h2>냉장고를 열 수 없어요</h2><p>인터넷 연결을 확인해 주세요.</p><a href="./start.html">다시 열기</a></body></html>',
+          '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>냉장고를 부탁해</title><body style="font:18px system-ui;padding:12vh 7%"><h2>냉장고를 열 수 없어요</h2><p>인터넷 연결을 확인해 주세요.</p><a href="./">다시 열기</a></body></html>',
           {
             headers: {
               "Content-Type": "text/html; charset=utf-8",

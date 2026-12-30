@@ -88,6 +88,10 @@ dialog.addEventListener("close", () => {
   if (dialog.querySelector("#toast")) document.body.append($("#toast"));
   clearDraft();
   if (updateHeld) offerUpdate();
+  // 아이폰은 창을 닫은 뒤에도 상태바에 어두운 색을 남긴다. 위쪽에 바탕색을 잠깐 깔아 다시 읽게 한다
+  const edge = node("div", "", "edge");
+  document.body.append(edge);
+  setTimeout(() => edge.remove(), 300);
 });
 $("#close").onclick = () => dialog.close();
 let slot = "",
@@ -620,7 +624,6 @@ function panelError(message) {
   return e;
 }
 const root = document.documentElement,
-  quick = root.classList.contains("quick"),
   version = "버전 " + root.dataset.version;
 // 멈춘 자리를 화면에서 바로 알 수 있게 시작 단계를 남긴다
 function stage(name) {
@@ -657,8 +660,7 @@ function offerUpdate() {
   timer = setTimeout(() => (toast.hidden = true), 10000);
 }
 function watchUpdate() {
-  if (quick || !("serviceWorker" in navigator) || location.protocol === "file:")
-    return;
+  if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
   navigator.serviceWorker.ready
     .then((registration) => {
       const check = () => {
@@ -944,7 +946,6 @@ $("#settings").onclick = () => {
   prefs.append(node("p", version, "diag"));
 };
 async function boot() {
-  if (window.fridgeLeaving) return;
   showToday();
   try {
     if (
@@ -977,10 +978,6 @@ async function boot() {
           "두 분이 함께 쓰는 냉장고입니다. 등록한 구글 계정으로 로그인하세요.",
           btn("구글로 로그인", "primary", async () => {
             const redirectTo = new URL("./", location.href).href;
-            try {
-              if (quick) localStorage.setItem("kitchen.quick", Date.now());
-              else localStorage.removeItem("kitchen.quick");
-            } catch {}
             const { error } = await cloud.auth.signInWithOAuth({
               provider: "google",
               options: {
@@ -1030,8 +1027,10 @@ async function boot() {
       shared
         ? "공유 연결 설정과 로그인 상태를 확인해 주세요."
         : "브라우저에서 저장을 허용한 다음 다시 시도해 주세요.",
-      btn("다시 열기", "soft", () =>
-        location.replace("./start.html?retry=" + Date.now()),
+      btn(
+        "다시 열기",
+        "soft",
+        window.fridgeReopen || (() => location.reload()),
       ),
     );
   }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" class="starting" data-version="1.10.0" data-stage="앱 파일 받기">
+<html lang="ko" class="starting" data-version="1.11.0" data-stage="앱 파일 받기">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -8,7 +8,7 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-NNlFUX8LpVxEfzOdcPWsRKau6c2fG1/hXq+mC8UTmnM='; connect-src 'self' https://*.supabase.co wss://*.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' 'sha256-0FHY/q795iYGKWAfUtxkHlbOLlNZaMVDzYNRCtbLJao='; connect-src 'self' https://*.supabase.co wss://*.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <title>냉장고를 부탁해</title>
     <meta
@@ -32,22 +32,35 @@
       html.starting #notice {display:block!important;margin:20vh auto;padding:22px;width:min(82%,420px);box-sizing:border-box;background:white;border-radius:22px;text-align:center}
       html.starting #notice span{display:block;margin-bottom:12px} #notice .diag{display:block;width:100%;margin-top:12px;font-size:13px;text-align:center} #notice a{display:inline-flex;min-height:44px;align-items:center;padding:0 14px;background:#1c1c1e;color:white;border-radius:22px;text-decoration:none}
     </style>
-    <link id="style" rel="stylesheet" media="print" href="app.css?v=1.10.0" />
+    <link id="style" rel="stylesheet" media="print" href="app.css?v=1.11.0" />
     <script>
       (() => {
-        // 간편 모드에서 시작한 구글 로그인은 간편 모드로 돌려보낸다
-        try {
-          const query = new URLSearchParams(location.search),
-            started = +localStorage.getItem("kitchen.quick");
-          if (started && (query.has("code") || query.has("error"))) {
-            localStorage.removeItem("kitchen.quick");
-            if (Date.now() - started < 600000) {
-              window.fridgeLeaving = true;
-              location.replace("./start.html" + location.search + location.hash);
-              return;
-            }
+        // 다시 열기: 새 파일을 받을 수 있을 때만 저장된 앱 파일을 지우고 처음부터 연다
+        const fresh = () => "./index.html?recover=" + Date.now();
+        window.fridgeReopen = async (event) => {
+          event.preventDefault();
+          const button = event.currentTarget;
+          if (button.dataset.busy) return;
+          button.dataset.busy = "1";
+          button.textContent = "여는 중이에요";
+          const stop = new AbortController();
+          setTimeout(() => stop.abort(), 8000);
+          const get = async (file) => {
+            const response = await fetch(file, {cache:"reload",signal:stop.signal});
+            if (!response.ok) throw Error();
+            return response.text();
+          };
+          try {
+            const page = new DOMParser().parseFromString(await get(fresh()), "text/html");
+            await Promise.all([...page.querySelectorAll("#style,script[src]")].map(e => get(e.getAttribute("href") || e.getAttribute("src"))));
+            const prefix = "fridge-" + new URL("./", location.href).href + "-";
+            await (await navigator.serviceWorker?.getRegistration())?.unregister();
+            if (window.caches) for (const key of await caches.keys()) if (key.startsWith(prefix)) await caches.delete(key);
+            location.replace(fresh());
+          } catch {
+            location.reload();
           }
-        } catch {}
+        };
         const css = document.getElementById("style");
         const ready = () => {
           css.media = "all";
@@ -64,7 +77,8 @@
           text.textContent = "연결이 늦어지고 있어요. 인터넷 연결을 확인하고 다시 열어 주세요.";
           const retry = document.createElement("a");
           retry.textContent = "다시 열기";
-          retry.href = "./start.html?retry=" + Date.now();
+          retry.href = fresh();
+          retry.onclick = window.fridgeReopen;
           const info = document.createElement("small");
           const root = document.documentElement.dataset;
           info.className = "diag";
@@ -137,7 +151,7 @@
     </header>
     <section class="wrap" id="notice" role="status">
       <span id="startup">냉장고를 부탁해 · 앱을 준비하고 있어요</span>
-      <a id="quick" href="./start.html">간편 모드로 열기</a><noscript>자바스크립트를 허용한 뒤 다시 열어 주세요.</noscript>
+      <noscript>자바스크립트를 허용한 뒤 다시 열어 주세요.</noscript>
     </section>
     <main id="main" class="wrap" hidden>
       <div class="layout">
@@ -171,10 +185,10 @@
       <div id="panel"></div>
     </dialog>
     <div role="status" hidden id="toast"></div>
-    <script defer src="config.js?v=1.10.0"></script>
-    <script defer src="supabase.js?v=1.10.0"></script>
-    <script defer src="core.js?v=1.10.0"></script>
-    <script defer src="store.js?v=1.10.0"></script>
-    <script defer src="app.js?v=1.10.0"></script>
+    <script defer src="config.js?v=1.11.0"></script>
+    <script defer src="supabase.js?v=1.11.0"></script>
+    <script defer src="core.js?v=1.11.0"></script>
+    <script defer src="store.js?v=1.11.0"></script>
+    <script defer src="app.js?v=1.11.0"></script>
   </body>
 </html>

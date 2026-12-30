@@ -1841,6 +1841,15 @@ header .tabs button {
     min-height: calc(100dvh - 90px - env(safe-area-inset-top));
   }
 }
+/* 6px보다 얇으면 아이폰이 색을 다시 읽지 않는다 */
+.edge {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 8px;
+  background: var(--bg);
+  z-index: 99;
+  pointer-events: none;
+}
 /* 상태 안내와 입력 복원 */
 .pick input {
   flex: none;
