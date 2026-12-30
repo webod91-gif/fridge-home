@@ -10,10 +10,23 @@ const zones = [
   "상부 냉장",
   "김치 서랍",
   "바나나·고구마 서랍",
-  "실온 보관함",
+  "실온보관함",
 ];
 const place = (i) =>
-  (i < 3 ? "키친핏 · " : i < 6 ? "김치냉장고 · " : "") + zones[i];
+  (i < 3 ? "4도어 · " : i < 6 ? "김치냉장고 · " : "") + zones[i];
+const pages = ["김치냉장고", "4도어 냉장고", "실온보관함"];
+const groups = [[3, 4, 5], [0, 1, 2], [6]];
+let page = 0,
+  globalList = false;
+const original = $(".layout").cloneNode(true);
+function highlight(i) {
+  $(".tabs").style.setProperty("--i", i);
+  document.querySelectorAll("[data-page]").forEach((b, j) => {
+    if (i === j) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  $("h1").textContent = pages[i];
+}
 let data = [];
 let zone = -1,
   soon = false,
@@ -31,7 +44,7 @@ function btn(txt, cls, fn) {
 }
 function msg(t) {
   let e = $("#toast");
-  document.body.append(e);
+  (dialog.open ? dialog : document.body).append(e);
   e.textContent = t;
   e.hidden = false;
   clearTimeout(timer);
@@ -43,6 +56,9 @@ function openPanel(title, html = "") {
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
+dialog.addEventListener("close", () => {
+  if (dialog.querySelector("#toast")) document.body.append($("#toast"));
+});
 $("#close").onclick = () => dialog.close();
 let slot = "",
   opening = false;
@@ -167,6 +183,7 @@ function inside(el) {
   el.replaceChildren(top, shell, foot);
 }
 function choose(i) {
+  globalList = false;
   slot = "";
   opening = bins(i).length > 0;
   zone = i;
@@ -175,15 +192,18 @@ function choose(i) {
   dialog.close();
   render();
 }
-function locations(el) {
+function locations(el, current = page, zoneIndex = zone, dueOnly = soon) {
+  const zone = zoneIndex,
+    soon = dueOnly;
+  const local = data.filter((x) => groups[current].includes(x.z));
   if (bins(zone).length) return inside(el);
   const bar = node("div", "", "bar"),
     map = node("div", "", "map");
-  const all = btn("전체 " + data.length, "", () => choose(-1));
-  const due = btn("3일 내 임박 " + data.filter(urgent).length, "due", () => {
+  const all = btn("전체 " + local.length, "", () => choose(-1));
+  const due = btn("3일 내 임박 " + local.filter(urgent).length, "due", () => {
     chooseSoon();
   });
-  due.id = "soon";
+  due.classList.add("soon");
   all.setAttribute("aria-pressed", zone === -1 && !soon);
   due.setAttribute("aria-pressed", soon);
   bar.append(all, due);
@@ -211,7 +231,7 @@ function locations(el) {
           "냉장",
           "김치",
           "바나나·고구마",
-          "실온 보관함",
+          "실온보관함",
         ][i],
       ),
       node("b", items.length),
@@ -231,16 +251,32 @@ function locations(el) {
     }
     return button;
   }
-  for (let i of [0, 3]) {
+  for (let i of current === 2 ? [] : [groups[current][0]]) {
     const block = node("div", "", "unit " + (i ? "kim" : "fit")),
       box = node("div", "", "fridge");
-    block.append(node("h3", i ? "김치냉장고" : "키친핏 4도어"), box);
+    block.append(box);
     for (let j = i; j < i + 3; j++) box.append(compartment(j));
     map.append(block);
   }
-  el.replaceChildren(bar, map, compartment(6));
+  if (current === 2) {
+    const shelf = node("div", "", "pantry");
+    const items = local.slice().sort((a, b) => left(a) - left(b));
+    for (let j = 0; j < 2; j++) {
+      const row = node("div", "", "rackLine");
+      for (const x of items.slice(j * 4, j * 4 + 4)) {
+        const b = btn(x.icon, urgent(x) ? "dot" : "", () => edit(x));
+        b.setAttribute("aria-label", x.name);
+        row.append(b);
+      }
+      if (!items.length && j === 0)
+        row.append(node("span", "비어 있음", "empty"));
+      shelf.append(row);
+    }
+    el.replaceChildren(bar, shelf);
+  } else el.replaceChildren(bar, map);
 }
 function chooseSoon() {
+  globalList = false;
   slot = "";
   zone = -1;
   soon = !soon;
@@ -248,15 +284,43 @@ function chooseSoon() {
   render();
 }
 
-function render(flash) {
-  locations($("#side"));
+function render(flash, root = main, current = page) {
+  const preview = root !== main;
+  const q = (sel) => root.querySelector(sel);
+  const z = preview ? -1 : zone,
+    cell = preview ? "" : slot,
+    due = preview ? false : soon;
+  const all = !preview && globalList,
+    query = preview ? "" : search.value.trim();
+  if (!preview) {
+    highlight(page);
+    $("#today").textContent = new Intl.DateTimeFormat("ko-KR", {
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+      timeZone: "Asia/Seoul",
+    }).format(new Date());
+  }
+  locations(q("#side"), current, z, due);
+  const scope = q("#scope");
+  scope.textContent = all ? "이 탭만" : "집 전체";
+  scope.setAttribute("aria-pressed", all);
+  scope.onclick = () => {
+    globalList = !globalList;
+    zone = -1;
+    slot = "";
+    soon = false;
+    render();
+  };
+
   let items = data
     .filter(
       (x) =>
-        (!slot || x.bin === slot) &&
-        (zone < 0 || zone === x.z) &&
-        (!soon || urgent(x)) &&
-        x.name.includes(search.value.trim()),
+        (all || groups[current].includes(x.z)) &&
+        (!cell || x.bin === cell) &&
+        (z < 0 || z === x.z) &&
+        (!due || urgent(x)) &&
+        x.name.includes(query),
     )
     .sort((a, b) =>
       order.selectedIndex === 1
@@ -265,26 +329,32 @@ function render(flash) {
           ? b.buy.localeCompare(a.buy)
           : left(a) - left(b),
     );
-  let title = $("#title");
+  let title = q("#title");
   title.textContent =
-    (soon ? "기한 임박" : zone < 0 ? "전체 식품" : slot || place(zone)) + " ";
+    (all
+      ? "집 전체"
+      : due
+        ? "기한 임박"
+        : z < 0
+          ? "보관 식품"
+          : cell || zones[z]) + " ";
   title.append(node("b", items.length));
-  let list = $("#list");
+  let list = q("#list");
   list.replaceChildren();
-  $(".filters").hidden = !data.length && !search.value;
-  if (!data.length && zone < 0 && !soon && !search.value) {
-    list.append(node("p", "식품 추가를 눌러 첫 식품을 등록해 보세요."));
+  q(".filters").hidden = !data.length && !query;
+  if (!data.length && z < 0 && !due && !query) {
+    list.append(node("p", "＋를 눌러 첫 식품을 등록해 보세요."));
     return;
   }
   if (!items.length)
     list.append(
       node(
         "p",
-        search.value
+        query
           ? "검색 결과가 없어요."
-          : soon
+          : due
             ? "기한이 임박한 식품이 없어요."
-            : "식품 추가를 눌러 보관할 식품을 등록하세요.",
+            : "＋를 눌러 보관할 식품을 등록하세요.",
       ),
     );
   for (let x of items) {
@@ -297,7 +367,7 @@ function render(flash) {
         "span",
         (x.qty || "용량 미입력") +
           " · " +
-          (zone === x.z && x.bin ? x.bin : place(x.z)) +
+          (z === x.z && x.bin ? x.bin : place(x.z)) +
           (x.memo ? " · " + x.memo : ""),
         "desc",
       ),
@@ -327,14 +397,14 @@ function render(flash) {
   }
 }
 search.oninput = order.onchange = () => render();
-function edit(x) {
+function edit(x, target = zone) {
   openPanel(
     x ? "식품 수정" : "식품 추가",
     '<form><label>식품 이름<input required maxlength="60" id="name" placeholder="예) 두부"></label><label>남은 용량<input maxlength="80" id="qty" placeholder="예) 반 모, 300g"></label><div class="pair"><label>구입일자<input type="date" min="1900-01-01" max="9999-12-31" id="buy"></label><label>유통기한<input type="date" min="1900-01-01" max="9999-12-31" id="exp"></label></div><label>보관 위치<select id="z"></select></label><label id="binLabel">세부 보관 위치<select id="bin"></select></label><label>위치 메모 (선택)<input maxlength="200" id="memo" placeholder="예) 안쪽 밀폐용기"></label><button class="primary">저장하기</button></form>',
   );
   zones.forEach((_, i) => $("#z").add(new Option(place(i), i)));
   let fields = ["name", "qty", "buy", "exp", "z", "memo"],
-    v = x || { buy: date(0), z: Math.max(0, zone) };
+    v = x || { buy: date(0), z: target < 0 ? groups[page][0] : target };
   for (let k of fields) $("#" + k).value = v[k] ?? "";
   const id = x?.id || crypto.randomUUID();
   function fillBins(selected) {
@@ -345,9 +415,20 @@ function edit(x) {
     opts.forEach((key) => sel.add(new Option(key, key)));
     if (opts.includes(selected)) sel.value = selected;
   }
-  fillBins(x ? x.bin : slot);
+  fillBins(x ? x.bin : target === zone ? slot : "");
   $("#z").onchange = () => fillBins("");
   fields.push("bin");
+  const clearDateError = () => {
+    const error = $("#problem");
+    if (
+      error?.textContent.startsWith("유통기한보다") &&
+      (!$("#buy").value ||
+        !$("#exp").value ||
+        $("#buy").value <= $("#exp").value)
+    )
+      error.remove();
+  };
+  $("#buy").oninput = $("#exp").oninput = clearDateError;
   $("form").onsubmit = (e) => {
     e.preventDefault();
     let y = Object.fromEntries(fields.map((k) => [k, $("#" + k).value.trim()]));
@@ -371,7 +452,18 @@ function edit(x) {
     panel.append(pair);
   }
 }
-$("#add").onclick = () => edit();
+$("#add").onclick = () => {
+  if (slot || page === 2) return edit(undefined, slot ? zone : 6);
+  openPanel(pages[page] + "에 추가");
+  for (const i of groups[page]) {
+    const b = btn("", "destination", () => edit(undefined, i));
+    b.dataset.target = i;
+    const detail =
+      zone === i ? "현재 위치" : bins(i).length ? bins(i).length + "칸" : "";
+    b.append(node("span", zones[i]), node("span", detail, "detail"));
+    panel.append(b);
+  }
+};
 $("#ask").onclick = () => {
   openPanel(
     "AI 메뉴 추천",
@@ -530,6 +622,8 @@ async function commit(old, values, id, undo = false) {
     await writeRows(old, values, id);
     dialog.close();
     if (values && !Array.isArray(values)) {
+      globalList = false;
+      page = groups.findIndex((g) => g.includes(values.z));
       if (zone !== values.z) {
         zone = -1;
         slot = "";
@@ -799,4 +893,215 @@ if ("serviceWorker" in navigator && location.protocol !== "file:")
   navigator.serviceWorker
     .register("./sw.js")
     .catch(() => msg("앱 캐시를 준비하지 못했어요"));
+
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const GAP = 14,
+  wide = matchMedia("(min-width:1024px)"),
+  EASE = "cubic-bezier(.2,.8,.2,1)";
+// order: 메뉴와 같은 순서의 화면 이름들. here(): 지금 화면. peek(이름): 그 화면의 조각(들)을 새로 만들어 돌려준다
+// go(이름): 상태·메뉴·위쪽 답을 바꾼다(손을 떼는 즉시). done(이름): 다 넘어간 뒤 #main을 진짜로 그린다
+// also: main 말고도 밀기를 들을 곳. 돌려주는 함수는 메뉴를 눌렀을 때 쓴다
+function swipe({ order, here, peek, go, done, also = [] }) {
+  const main = $("#main");
+  let g = null,
+    busy = false,
+    ended = 0,
+    pending;
+  const place = (x) => {
+    for (const c of g.kids) c.style.transform = `translateX(${x}px)`;
+    g.x = x;
+  };
+  const begin = (to) => {
+    // 옆 화면을 나란히 놓는다. to가 없으면 더 갈 곳이 없는 쪽이다
+    const pad = getComputedStyle(main),
+      left = parseFloat(pad.paddingLeft),
+      width = main.clientWidth - left - parseFloat(pad.paddingRight);
+    g.to = to;
+    g.ghost = null;
+    g.side = to ? Math.sign(order.indexOf(to) - order.indexOf(here())) : 0;
+    g.w = width + GAP;
+    g.kids = [...main.children];
+    if (to) {
+      g.ghost = node("div", "", "ghost");
+      g.ghost.inert = true;
+      g.ghost.append(peek(to));
+      Object.assign(g.ghost.style, {
+        left: `${left + g.side * g.w}px`,
+        top: `${parseFloat(pad.paddingTop) + scrollY}px`,
+        width: `${width}px`,
+      });
+      main.append(g.ghost);
+      g.kids.push(g.ghost);
+    }
+    main.classList.add("sliding");
+  };
+  const clean = ({ kids, ghost }) => {
+    kids.forEach((c) => {
+      c.style.transform = "";
+      c.getAnimations().forEach((a) => a.id === "slide" && a.cancel());
+    });
+    ghost?.remove();
+    main.classList.remove("sliding");
+  };
+  const finish = (yes) => {
+    const was = g,
+      { side, w, x, kids, to } = g,
+      end = yes ? -side * w : 0;
+    g = null;
+    if (yes) go(to);
+    let once = false;
+    const settle = () => {
+      if (once) return;
+      once = true;
+      clean(was);
+      if (yes) {
+        done(to);
+        scrollTo(0, 0);
+      }
+      busy = false;
+      pending = null;
+    };
+    if (wide.matches || still() || x === end || !kids.length) return settle();
+    busy = true;
+    const runs = kids.map((c) =>
+      c.animate(
+        [
+          { transform: `translateX(${x}px)` },
+          { transform: `translateX(${end}px)` },
+        ],
+        { id: "slide", duration: 260, easing: EASE, fill: "forwards" },
+      ),
+    );
+    pending = settle;
+    runs[0].onfinish = settle;
+    setTimeout(settle, 400);
+  };
+  [main, ...also].forEach((a) =>
+    a.addEventListener("pointerdown", (e) => {
+      pending?.();
+      if (
+        e.target.closest("input,textarea,select") ||
+        busy ||
+        g ||
+        !e.isPrimary ||
+        e.button ||
+        !order.includes(here()) ||
+        wide.matches
+      )
+        return;
+      if (
+        e.pointerType !== "mouse" &&
+        (e.clientX < 20 || e.clientX > innerWidth - 20)
+      )
+        return; // 화면 끝은 사파리의 뒤로 가기 자리
+      g = {
+        id: e.pointerId,
+        x0: e.clientX,
+        y0: e.clientY,
+        on: false,
+        last: [[e.timeStamp, e.clientX]],
+      };
+    }),
+  );
+  document
+    .querySelector("header")
+    .addEventListener("pointerdown", () => pending?.());
+  addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x0,
+      dy = e.clientY - g.y0;
+    if (!g.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+        g = null;
+        return;
+      } // 위아래로 읽는 중
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      g.on = true;
+      g.x0 += Math.sign(dx) * 10;
+    }
+    g.last.push([e.timeStamp, e.clientX]);
+    g.last = g.last.filter(([t]) => e.timeStamp - t < 100);
+    const d = e.clientX - g.x0,
+      dir = Math.sign(d) || g.dir || Math.sign(dx);
+    if (dir !== g.dir) {
+      if (g.dir) clean(g);
+      g.dir = dir;
+      begin(order[order.indexOf(here()) - dir]);
+    } // 밀던 손을 반대로 돌리면 그쪽 화면으로 바꾼다
+    place(g.to ? Math.max(-g.w, Math.min(g.w, d)) : d * 0.2); // 더 갈 곳이 없으면 무겁게 끌린다
+  });
+  const up = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    if (!g.on) {
+      g = null;
+      return;
+    }
+    ended = e.timeStamp;
+    const [t, x] = g.last[0],
+      v =
+        e.timeStamp - g.last.at(-1)[0] > 100
+          ? 0
+          : (e.clientX - x) / Math.max(1, e.timeStamp - t),
+      way = -g.side;
+    finish(
+      !!g.to &&
+        e.type === "pointerup" &&
+        g.x * way > 0 &&
+        v * way > -0.1 &&
+        (g.x * way > g.w * 0.35 || v * way > 0.35),
+    );
+  };
+  addEventListener("pointerup", up);
+  addEventListener("pointercancel", up);
+  addEventListener(
+    "click",
+    (e) => {
+      if (ended && e.timeStamp - ended < 60 && main.contains(e.target)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      ended = 0;
+    },
+    true,
+  ); // 밀다가 손을 뗀 자리가 눌리지 않게
+  return (to) => {
+    pending?.();
+    if (busy || g) return;
+    if (to === here())
+      return scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
+    g = { x: 0 };
+    begin(to);
+    finish(true);
+  };
+}
+
+const switchPage = swipe({
+  order: ["0", "1", "2"],
+  here: () => String(page),
+  peek(to) {
+    const clone = original.cloneNode(true);
+    render(null, clone, +to);
+    clone.querySelector("select").selectedIndex = order.selectedIndex;
+    clone.querySelectorAll("[id]").forEach((e) => {
+      e.dataset.preview = e.id;
+      e.removeAttribute("id");
+    });
+    return clone;
+  },
+  go(to) {
+    page = +to;
+    zone = -1;
+    slot = "";
+    soon = globalList = false;
+    search.value = "";
+    highlight(page);
+  },
+  done() {
+    render();
+  },
+});
+document
+  .querySelectorAll("[data-page]")
+  .forEach((b) => (b.onclick = () => switchPage(b.dataset.page)));
 boot();

@@ -1,10 +1,10 @@
 const prefix = "fridge-" + self.registration.scope + "-",
-  cacheName = prefix + "4";
+  cacheName = prefix + "5";
 const files = [
   "./",
   "./index.html",
-  "./app.css?v=4",
-  "./app.js",
+  "./app.css?v=5",
+  "./app.js?v=5",
   "./config.js",
   "./core.js",
   "./store.js",
