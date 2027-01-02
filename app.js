@@ -2,17 +2,6 @@ const $ = (s) => document.querySelector(s),
   dialog = $("dialog"),
   panel = $("#panel"),
   order = $("#order");
-const zones = [
-  "상부 냉장",
-  "왼쪽 냉동",
-  "오른쪽 냉동",
-  "상부 냉장",
-  "김치 서랍",
-  "바나나·고구마 서랍",
-  "실온보관함",
-];
-const place = (i) =>
-  (i < 3 ? "4도어 · " : i < 6 ? "김치냉장고 · " : "") + zones[i];
 // 검색 결과는 어느 칸인지까지 알려 준다. 냉장실은 칸 이름만으로 알 수 있다
 const where = (x) =>
   !x.bin
@@ -116,30 +105,6 @@ dialog.addEventListener("close", () => {
 $("#close").onclick = () => dialog.close();
 let slot = "",
   opening = false;
-const doors = ["위칸", "가운데칸", "아래칸"];
-const layout = [
-  [
-    "1단 선반",
-    "2단 왼쪽",
-    "2단 오른쪽",
-    "3단 선반",
-    "하단 왼쪽",
-    "하단 가운데",
-    "하단 오른쪽",
-    ...["왼쪽", "오른쪽"].flatMap((s) => doors.map((d) => s + " 문 " + d)),
-  ],
-  ["상단 트레이", "가운데 서랍", "하단 서랍"],
-  ["상단 트레이", "가운데 트레이", "하단 서랍"],
-  [
-    "1단 선반",
-    "2단 선반",
-    "3단 왼쪽 캔 정리대",
-    "3단 가운데 캔 정리대",
-    "3단 오른쪽 병 보관",
-    "하단 얕은 서랍",
-  ],
-];
-const bins = (z) => layout[z] || [];
 function inside(el) {
   const top = node("div", "", "flex insideTop"),
     cold = zone === 0;
@@ -954,6 +919,168 @@ async function importFile(file) {
     panelError("백업 파일 형식을 확인해 주세요.");
   }
 }
+// 내 계정에 연결된 AI. 상대방의 연결은 상대방 계정에서만 보이고 끊을 수 있다
+const aiName = (name) =>
+  /chatgpt|openai/i.test(name)
+    ? "챗지피티"
+    : /claude|anthropic/i.test(name)
+      ? "클로드"
+      : name || "이름 없는 AI";
+function aiSettings(prefs) {
+  const group = node("div", "", "group");
+  prefs.append(node("h3", "AI 연결"), group);
+  const failed = (retry) =>
+    group.replaceChildren(
+      node("p", "연결된 AI를 확인하지 못했어요."),
+      btn("다시 확인", "soft", retry),
+    );
+  const connectButton = (text) => btn(text, "soft", () => aiGuide(0));
+  async function load() {
+    group.replaceChildren(node("p", "연결된 AI를 확인하고 있어요."));
+    try {
+      const { data: grants, error } = await withDeadline(
+        cloud.auth.oauth.listGrants(),
+      );
+      if (error) throw error;
+      draw(grants);
+    } catch {
+      failed(load);
+    }
+  }
+  function draw(grants, asking) {
+    if (!grants.length)
+      return group.replaceChildren(
+        node(
+          "p",
+          "챗지피티나 클로드에서 사진과 대화로 재고를 관리할 수 있어요.",
+        ),
+        connectButton("AI 연결하기"),
+      );
+    const rows = grants.map((grant) => {
+      const name = aiName(grant.client.name);
+      if (grant === asking) {
+        const box = node("div", "", "ask"),
+          two = node("div", "", "two");
+        two.append(
+          btn("취소", "soft", () => draw(grants)),
+          btn("연결 끊기", "red", async () => {
+            two.querySelectorAll("button").forEach((b) => (b.disabled = true));
+            try {
+              const { error } = await withDeadline(
+                cloud.auth.oauth.revokeGrant({ clientId: grant.client.id }),
+              );
+              if (error) throw error;
+              draw(grants.filter((x) => x !== grant));
+              msg(name + " 연결을 끊었어요");
+            } catch {
+              draw(grants, grant);
+              msg("연결을 끊지 못했어요. 다시 시도해 주세요.");
+            }
+          }),
+        );
+        box.append(
+          node("b", name + " 연결을 끊을까요?"),
+          node(
+            "div",
+            name +
+              "에서 재고를 보거나 바꿀 수 없게 돼요. 저장된 식품은 그대로 남아요.",
+          ),
+          two,
+        );
+        return box;
+      }
+      const row = node("div", "", "ai"),
+        info = node("div", ""),
+        when = new Date(grant.granted_at);
+      info.append(node("b", name));
+      if (!isNaN(when))
+        info.append(
+          node(
+            "span",
+            when.toLocaleDateString("ko-KR", {
+              ...(when.getFullYear() !== new Date().getFullYear() && {
+                year: "numeric",
+              }),
+              month: "long",
+              day: "numeric",
+              timeZone: "Asia/Seoul",
+            }) + "에 연결",
+          ),
+        );
+      const off = btn("연결 끊기", "soft", () => draw(grants, grant));
+      off.setAttribute("aria-label", name + " 연결 끊기");
+      row.append(info, off);
+      return row;
+    });
+    group.replaceChildren(...rows, connectButton("다른 AI 연결하기"));
+    if (asking) group.querySelector(".two button").focus();
+  }
+  load();
+}
+const AI_STEPS = [
+  [
+    "챗지피티",
+    [
+      "**사파리나 PC 브라우저**에서 chatgpt.com/plugins를 열어요. 처음 연결은 챗지피티 앱에서 할 수 없어요.",
+      "**＋**를 누르고 **Add custom MCP server**를 골라요.",
+      "이름에 **냉장고**를 적고, 아래 주소를 붙여넣어요.",
+      "등록한 구글 계정으로 로그인하고 **허용**을 눌러요.",
+    ],
+  ],
+  [
+    "클로드",
+    [
+      "클로드 **설정**에서 **커넥터**를 열어요.",
+      "**커스텀 커넥터 추가**를 누르고 이름에 **냉장고**를 적어요.",
+      "아래 주소를 붙여넣어요.",
+      "등록한 구글 계정으로 로그인하고 **허용**을 눌러요.",
+    ],
+  ],
+];
+function aiGuide(which) {
+  openPanel("AI 연결하기");
+  const tabs = node("div", "", "seg"),
+    steps = node("ol", "", "steps"),
+    address = config.url + "/functions/v1/mcp";
+  AI_STEPS.forEach(([name], i) => {
+    const b = btn(name, "", () => aiGuide(i));
+    b.setAttribute("aria-pressed", i === which);
+    tabs.append(b);
+  });
+  AI_STEPS[which][1].forEach((text, i) => {
+    const li = node("li", "");
+    text
+      .split("**")
+      .forEach((part, j) => li.append(j % 2 ? node("b", part) : part));
+    if (i === 2) {
+      const row = node("div", "", "addr"),
+        code = node("code", address);
+      row.append(
+        code,
+        btn("복사", "copy", async () => {
+          try {
+            await navigator.clipboard.writeText(address);
+            msg("주소를 복사했어요");
+          } catch {
+            getSelection().selectAllChildren(code);
+            msg("선택된 주소를 길게 눌러 복사해 주세요");
+          }
+        }),
+      );
+      li.append(row);
+    }
+    steps.append(li);
+  });
+  panel.append(
+    tabs,
+    steps,
+    node(
+      "p",
+      "연결한 뒤 장 본 사진을 올리고 “냉장고에 넣어 줘”라고 말해 보세요.",
+      "tip",
+    ),
+  );
+}
 $("#settings").onclick = () => {
   updateHeld = false;
   openPanel("설정", '<div id="prefs"></div>');
@@ -968,7 +1095,9 @@ $("#settings").onclick = () => {
     ),
   );
   if (shared && account) prefs.append(btn("로그아웃", "soft", signout));
+  if (config.ai && account) aiSettings(prefs);
   if (loaded) {
+    if (config.ai) prefs.append(node("h3", "백업"));
     const file = node("input", "");
     file.type = "file";
     file.accept = ".json,application/json";

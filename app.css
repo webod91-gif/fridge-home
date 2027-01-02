@@ -1898,3 +1898,150 @@ dialog.finding {
 #found .row:last-child {
   border-bottom: 0;
 }
+
+/* 설정의 AI 연결 */
+#prefs .group {
+  margin-bottom: 22px;
+}
+#prefs .group p {
+  word-break: keep-all;
+}
+.ai {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+}
+.ai + .ai {
+  border-top: 1px solid var(--line);
+}
+.ai > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ai b,
+.ask b,
+.steps b {
+  color: var(--text);
+}
+.ai b {
+  display: block;
+}
+.ai span {
+  color: var(--muted);
+  font-size: 13px;
+}
+#panel .ai button.soft {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+#prefs .ai + button {
+  margin-top: 10px;
+}
+.ask {
+  margin-bottom: 10px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--bg);
+  word-break: keep-all;
+}
+.ask .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+#prefs .ask button {
+  margin: 0;
+}
+.ask .soft {
+  background: var(--surface);
+}
+.ask .red {
+  background: #c4291c;
+  color: white;
+}
+.seg {
+  display: flex;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--bg);
+}
+.seg button {
+  flex: 1;
+  border-radius: 99px;
+  color: var(--muted);
+}
+.seg [aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 4px #0002;
+}
+.steps {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  padding: 0 0 18px 40px;
+  line-height: 1.55;
+  word-break: keep-all;
+  counter-increment: step;
+}
+.steps li:before {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--pale);
+  font-size: 13px;
+  font-weight: 700;
+  content: counter(step);
+}
+.addr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.addr code {
+  flex: 1;
+  min-width: 0;
+  font:
+    13px/1.4 ui-monospace,
+    Menlo,
+    monospace;
+  letter-spacing: 0;
+  word-break: break-all;
+  user-select: text;
+}
+#panel .addr button.copy {
+  flex: none;
+  width: auto;
+  background: var(--surface);
+}
+#panel .tip {
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+@media (prefers-color-scheme: dark) {
+  .seg [aria-pressed="true"] {
+    background: #48484d;
+  }
+}

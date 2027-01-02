@@ -1,14 +1,14 @@
 // VERSION과 ASSETS는 qa/build.py가 채운다. 직접 고치지 않는다.
-const VERSION = "1.12.0";
+const VERSION = "1.13.0";
 const ASSETS = {
-  "./index.html": "sha256-q01E54RtvGMFuyb+hx7Wcya3J7YWr1wOVk4vtT6Kl8o=",
+  "./index.html": "sha256-Elf4qKZZQ8IaaTcdRCRbJvWFSG+kqjb6PQzVe3SmvTY=",
   "./manifest.webmanifest": "sha256-VMDeR4KQ7BurbJY2Uch4Tc0Oo/4764JaJQpXFmVs6/8=",
-  "./app.css?v=1.12.0": "sha256-05dz09Vs2ACFGYVx7B/yaC2FsP+2mbaYFY6Yqo+KieU=",
-  "./config.js?v=1.12.0": "sha256-k0xWOk9UCEei/R7NcWT8Q+71KUeXMZZ3e2SVX1GZnpk=",
-  "./supabase.js?v=1.12.0": "sha256-TsO36HseQcOxHmL/OloGa7jzXMGKnwbql+A+1YlSt4I=",
-  "./core.js?v=1.12.0": "sha256-+AopTDER7BZMX+sne/dq2EcCSXT9czuFrBK+taH0cwA=",
-  "./store.js?v=1.12.0": "sha256-QfBf1tPFC3HDnlUyTdVQtFAJ4YUNRSptm21XUnqtYJs=",
-  "./app.js?v=1.12.0": "sha256-nEYNbNnuFLUJEivFcmJX4Kv26LZ05onG1ijSPBgR68c="
+  "./app.css?v=1.13.0": "sha256-KGLF/2Veqa2VLnQ4/Zc8CQtPKa7bIJbG6FmjSY/pVO8=",
+  "./config.js?v=1.13.0": "sha256-HVi8WVpZlu6LgU124iiCPaJQhNanTVBROsbrygy7mJo=",
+  "./supabase.js?v=1.13.0": "sha256-TsO36HseQcOxHmL/OloGa7jzXMGKnwbql+A+1YlSt4I=",
+  "./core.js?v=1.13.0": "sha256-1nPcfDES6Dx2rTuPV3bJfDc7zOy98FQBtA96jECi1LQ=",
+  "./store.js?v=1.13.0": "sha256-QfBf1tPFC3HDnlUyTdVQtFAJ4YUNRSptm21XUnqtYJs=",
+  "./app.js?v=1.13.0": "sha256-jt5Q3tT2SCacKWQp6KM0OzWs6WLbngm/rBSlTErRSJI="
 };
 const prefix = "fridge-" + self.registration.scope + "-",
   cacheName = prefix + VERSION;
